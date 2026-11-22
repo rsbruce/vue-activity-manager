@@ -3,6 +3,8 @@ import type { Event } from '@/types/events';
 import type { Person } from '@/types/people';
 import { computed, reactive, ref, watch } from 'vue';
 import EventsTable from '../components/EventsTable.vue';
+import SearchBar from '../components/SearchBar.vue';
+import { useDebouncedRef } from '@/composables/useDebouncedRef';
 import EventDateTimeInputs from '../components/EventDateTimeInputs.vue';
 import { createEvent } from '@/data/events.ts';
 import { refreshCurrent } from '@/router/defineController.ts';
@@ -111,12 +113,22 @@ const removeMember = (personId: string) => {
 const todayMidnight = new Date()
 todayMidnight.setHours(0, 0, 0, 0)
 
+// Search: matches the event name, case-insensitive, once typing has paused for
+// 250ms. Filters both tables.
+const search = ref('')
+const debouncedSearch = useDebouncedRef(search, 250)
+
+const searchedEvents = computed(() => {
+    const q = debouncedSearch.value.trim().toLowerCase()
+    return q ? props.events.filter(e => e.name.toLowerCase().includes(q)) : props.events
+})
+
 const futureEvents = computed(() =>
-    props.events.filter(e => e.start_datetime && new Date(e.start_datetime) >= todayMidnight)
+    searchedEvents.value.filter(e => e.start_datetime && new Date(e.start_datetime) >= todayMidnight)
 )
 
 const pastEvents = computed(() =>
-    props.events.filter(e => !e.start_datetime || new Date(e.start_datetime) < todayMidnight)
+    searchedEvents.value.filter(e => !e.start_datetime || new Date(e.start_datetime) < todayMidnight)
 )
 </script>
 
@@ -151,6 +163,8 @@ const pastEvents = computed(() =>
                 </div>
             </div>
         </div>
+
+        <SearchBar v-model="search" placeholder="Search events" />
 
         <div class="space-y-2">
             <h2 class="text-xl font-semibold">Upcoming</h2>

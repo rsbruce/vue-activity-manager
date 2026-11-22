@@ -21,13 +21,13 @@ if (Capacitor.getPlatform() === 'web') {
 import { library } from '@fortawesome/fontawesome-svg-core'
 import {
     faArrowLeft, faArrowRight, faArrowUp, faArrowDown,
-    faUpDown, faArrowsUpToLine, faArrowsDownToLine, faFileLines, faXmark, faBars, faClock, faChevronRight, faUserGroup, faPencil, faCalendarDays, faArrowRightArrowLeft,
+    faUpDown, faArrowsUpToLine, faArrowsDownToLine, faFileLines, faXmark, faBars, faClock, faChevronRight, faUserGroup, faPencil, faCalendarDays, faArrowRightArrowLeft, faMagnifyingGlass,
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 
 library.add(
     faArrowLeft, faArrowRight, faArrowUp, faArrowDown,
-    faUpDown, faArrowsUpToLine, faArrowsDownToLine, faFileLines, faXmark, faBars, faClock, faChevronRight, faUserGroup, faPencil, faCalendarDays, faArrowRightArrowLeft,
+    faUpDown, faArrowsUpToLine, faArrowsDownToLine, faFileLines, faXmark, faBars, faClock, faChevronRight, faUserGroup, faPencil, faCalendarDays, faArrowRightArrowLeft, faMagnifyingGlass,
 )
 
 const app = createApp(App)

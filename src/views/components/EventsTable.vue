@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Event } from '@/types/events';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { peopleSummary } from '@/utils/people';
 
 const props = defineProps({
@@ -44,6 +44,11 @@ const sortedEvents = computed(() => {
 })
 
 const totalPages = computed(() => Math.ceil(props.events.length / PAGE_SIZE))
+// A narrower result set (e.g. a search) could leave us past the last page. Clamp
+// rather than reset, so a background sync refresh doesn't jump back to page 1.
+watch(totalPages, (total) => {
+    if (currentPage.value > total) currentPage.value = Math.max(1, total)
+})
 
 const pagedEvents = computed(() => {
     const start = (currentPage.value - 1) * PAGE_SIZE

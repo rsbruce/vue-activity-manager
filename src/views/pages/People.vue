@@ -2,7 +2,9 @@
 import { createPerson } from '@/data/people';
 import { refreshCurrent } from '@/router/defineController';
 import type { Person } from '@/types/people';
-import { computed, ref, reactive } from 'vue';
+import { computed, ref, reactive, watch } from 'vue';
+import { useDebouncedRef } from '@/composables/useDebouncedRef';
+import SearchBar from '../components/SearchBar.vue';
 
 const props = defineProps({
     people: {
@@ -42,6 +44,22 @@ const submit = async () => {
 const PAGE_SIZE = 10
 const currentPage = ref(1)
 
+// Search: matches the first name, last name, or "first last", case-insensitive,
+// once typing has paused for 250ms.
+const search = ref('')
+const debouncedSearch = useDebouncedRef(search, 250)
+watch(debouncedSearch, () => (currentPage.value = 1))
+
+const filteredPeople = computed(() => {
+    const q = debouncedSearch.value.trim().toLowerCase()
+    if (!q) return props.people
+    return props.people.filter((p) => {
+        const first = (p.firstname ?? '').toLowerCase()
+        const last = (p.lastname ?? '').toLowerCase()
+        return first.includes(q) || last.includes(q) || `${first} ${last}`.includes(q)
+    })
+})
+
 type SortKey = 'name' | 'events' | 'last_seen'
 type SortDir = 'asc' | 'desc'
 
@@ -60,10 +78,10 @@ function toggleSort(key: SortKey) {
 
 const sortedPeople = computed(() => {
     if (!sortKey.value) {
-        return props.people
+        return filteredPeople.value
     }
 
-    return [...props.people].sort((a, b) => {
+    return [...filteredPeople.value].sort((a, b) => {
         let cmp = 0
         if (sortKey.value === 'name') {
             const aName = `${a.firstname} ${a.lastname || ''}`.trim().toLowerCase()
@@ -90,7 +108,7 @@ const sortedPeople = computed(() => {
     })
 })
 
-const totalPages = computed(() => Math.ceil(props.people.length / PAGE_SIZE))
+const totalPages = computed(() => Math.ceil(filteredPeople.value.length / PAGE_SIZE))
 
 function daysAgo(datetimeStr: string | null | undefined): string {
     if (!datetimeStr) {
@@ -160,6 +178,7 @@ const pagedPeople = computed(() => {
         </div>
 
         <div class="space-y-2">
+            <SearchBar v-model="search" placeholder="Search people" />
             <div class="overflow-x-auto">
             <table class="w-full min-w-[44rem] table-fixed border-collapse text-white">
                 <colgroup>
