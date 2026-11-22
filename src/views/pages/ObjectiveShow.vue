@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import type { Objective } from '@/types/projects'
 import { refreshCurrent } from '@/router/defineController'
-import { completeObjective, uncompleteObjective, setCurrentObjective } from '@/data/objectives'
+import { completeObjective, uncompleteObjective, setCurrentObjective, upgradeObjectiveToProject } from '@/data/objectives'
 import { createTask, completeTask, uncompleteTask, reorderTasks } from '@/data/tasks'
 import ChildItemList from '../components/projects/ChildItemList.vue'
 import CompleteToggle from '../components/projects/CompleteToggle.vue'
@@ -20,6 +21,16 @@ const crumbs = computed(() => {
         ...(project ? [{ label: project.name, to: `/projects/${project.id}` }] : []),
     ]
 })
+
+const router = useRouter()
+
+// Two-step, like delete: the first click asks (and warns about the due date,
+// which projects can't hold), the second converts.
+const confirmingUpgrade = ref(false)
+const upgrade = async () => {
+    const projectId = await upgradeObjectiveToProject(props.objective)
+    if (projectId) await router.push(`/projects/${projectId}`)
+}
 
 const makeCurrent = async () => {
     await setCurrentObjective(props.objective.id)
@@ -60,8 +71,28 @@ const onReorder = async (items: { id: string; order: number | null }[]) => {
                     class="bg-sky-500 text-white text-sm px-2 py-0.5 rounded-md cursor-pointer"
                     @click="makeCurrent"
                 >Set as current objective</button>
+                <template v-if="objective.project">
+                    <button
+                        v-if="!confirmingUpgrade"
+                        type="button"
+                        class="bg-sky-500 text-white text-sm px-2 py-0.5 rounded-md cursor-pointer"
+                        @click="confirmingUpgrade = true"
+                    >Upgrade to project</button>
+                    <template v-else>
+                        <button
+                            type="button"
+                            class="bg-sky-700 text-white text-sm px-2 py-0.5 rounded-md cursor-pointer"
+                            @click="upgrade"
+                        >Confirm upgrade</button>
+                        <button type="button" class="text-sm cursor-pointer" @click="confirmingUpgrade = false">Cancel</button>
+                    </template>
+                </template>
             </template>
         </div>
+        <p v-if="confirmingUpgrade" class="text-sm">
+            Its tasks will become the new project's objectives.
+            <span v-if="objective.due_date" class="text-red-600">The due date ({{ formatDueDate(objective.due_date) }}) will be lost, as projects don't have one.</span>
+        </p>
 
         <CompleteToggle :completed-at="objective.completed_at" @toggle="toggleObjectiveComplete" />
 

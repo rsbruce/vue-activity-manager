@@ -1,4 +1,4 @@
-import { query, exec } from '@/db'
+import { query, exec, transaction } from '@/db'
 import type { Objective, Project, ProjectCategory, Task } from '@/types/projects'
 import { update, reorder } from './utils'
 
@@ -169,4 +169,32 @@ export async function setCurrentObjective(objectiveId: string): Promise<void> {
 
 export async function clearCurrentObjective(): Promise<void> {
     await exec('UPDATE current_objective SET objective_id = NULL WHERE deleted_at IS NULL')
+}
+
+// Promote an incomplete objective to an active project in the same category.
+// Everything moves up a level: each task becomes an objective of the new project
+// (keeping its order, description and completion), and the objective and its
+// tasks are soft-deleted. Projects have no due date, so the objective's is
+// dropped (the UI warns). Clears the current-objective pointer if it pointed
+// here. Returns the new project's id, or null if the objective can't be upgraded.
+export async function upgradeObjectiveToProject(objective: Objective): Promise<string | null> {
+    if (!objective.project_id || objective.completed_at) return null
+    const newId = () => crypto.randomUUID().replace(/-/g, '')
+    const projectId = newId()
+    await transaction(async () => {
+        await exec(
+            'INSERT INTO projects (id, name, description, project_category_id, active) VALUES (?, ?, ?, ?, 1)',
+            [projectId, objective.name, objective.description, objective.project?.project_category_id ?? null],
+        )
+        for (const task of objective.tasks ?? []) {
+            await exec(
+                'INSERT INTO objectives (id, name, description, project_id, "order", completed_at) VALUES (?, ?, ?, ?, ?, ?)',
+                [newId(), task.name, task.description, projectId, task.order, task.completed_at],
+            )
+        }
+        await exec('UPDATE tasks SET deleted_at = unixepoch() WHERE objective_id = ? AND deleted_at IS NULL', [objective.id])
+        await exec('UPDATE objectives SET deleted_at = unixepoch() WHERE id = ?', [objective.id])
+        await exec('UPDATE current_objective SET objective_id = NULL WHERE objective_id = ? AND deleted_at IS NULL', [objective.id])
+    })
+    return projectId
 }
