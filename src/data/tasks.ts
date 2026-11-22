@@ -1,4 +1,4 @@
-import { query, exec } from '@/db'
+import { query, exec, transaction } from '@/db'
 import type { Task, Objective, Project, ProjectCategory } from '@/types/projects'
 import { update, reorder } from './utils'
 
@@ -63,4 +63,22 @@ export async function setTaskCompletedAt(id: string, seconds: number): Promise<v
 
 export async function reorderTasks(items: { id: string; order: number | null }[]): Promise<void> {
     await reorder('tasks', items)
+}
+
+// Promote a task to an objective in the same project as its parent objective:
+// the new objective takes the task's name, description and completion, and the
+// task is soft-deleted. Returns the new objective's id (same 32-hex shape as the
+// schema default), or null if the task has no project to put it in.
+export async function upgradeTaskToObjective(task: Task): Promise<string | null> {
+    const projectId = task.objective?.project_id
+    if (!projectId) return null
+    const id = crypto.randomUUID().replace(/-/g, '')
+    await transaction(async () => {
+        await exec(
+            'INSERT INTO objectives (id, name, description, project_id, completed_at) VALUES (?, ?, ?, ?, ?)',
+            [id, task.name, task.description, projectId, task.completed_at],
+        )
+        await exec('UPDATE tasks SET deleted_at = unixepoch() WHERE id = ?', [task.id])
+    })
+    return id
 }
