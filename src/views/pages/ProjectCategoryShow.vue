@@ -5,6 +5,8 @@ import { refreshCurrent } from '@/router/defineController'
 import { reorderProjects, createProject } from '@/data/projects'
 import { createObjective, completeObjective, uncompleteObjective } from '@/data/objectives'
 import ReorderingModal from '../components/projects/ReorderingModal.vue'
+import ShowPageHeader from '../components/projects/ShowPageHeader.vue'
+import RowChevron from '../components/RowChevron.vue'
 
 const props = defineProps<{ category: ProjectCategory }>()
 
@@ -94,8 +96,9 @@ const incompleteObjectiveCount = (project: Project) =>
 
 <template>
     <div class="space-y-3 py-2">
+        <ShowPageHeader :crumbs="[{ label: 'Project Categories', to: '/project-categories' }]" :title="category.name" :theme="category.color_scheme" />
+
         <div class="flex gap-4 items-center">
-            <RouterLink to="/project-categories">Back</RouterLink>
             <RouterLink :to="`/project-categories/${category.id}/edit`">Edit Category</RouterLink>
         </div>
 
@@ -116,19 +119,20 @@ const incompleteObjectiveCount = (project: Project) =>
                 </div>
                 <div class="bg-main rounded-md p-2">
                     <div class="flex justify-between items-center mb-4">
-                        <div class="underline text-xl">Active Projects</div>
+                        <div class="text-xl font-semibold">Active Projects</div>
                         <div class="rounded-full bg-white w-6 h-6 flex justify-center items-center border cursor-pointer" @click="activeReorderModalOpen = true">
                             <font-awesome-icon icon="up-down" />
                         </div>
                     </div>
                     <div class="divide-y space-y-4" :class="activeTotalPages > 1 ? 'h-80 overflow-hidden' : ''">
-                        <div v-for="project in pagedActive" :key="project.id" class="border-gray-500 flex justify-between">
-                            <h2 class="text-lg">
-                                <RouterLink :to="`/projects/${project.id}`">{{ project.name }}</RouterLink>
+                        <div v-for="project in pagedActive" :key="project.id" class="border-gray-500 flex items-center gap-2 relative">
+                            <h2 class="text-lg font-semibold">
+                                <RouterLink class="after:absolute after:inset-0" :to="`/projects/${project.id}`">{{ project.name }}</RouterLink>
                             </h2>
-                            <p v-if="project.objectives?.length">
+                            <p v-if="project.objectives?.length" class="flex-1 text-right">
                                 <strong>{{ project.objectives.filter((o) => o.completed_at).length }}/{{ project.objectives.length }}</strong>
                             </p>
+                            <RowChevron />
                         </div>
                     </div>
                     <p v-if="!activeProjects.length" class="italic">No projects yet</p>
@@ -144,26 +148,28 @@ const incompleteObjectiveCount = (project: Project) =>
             <div>
                 <div v-if="generalProject" class="bg-main rounded-md p-2 mb-2">
                     <div class="mb-2">
-                        <h2 class="text-xl underline">{{ generalProject.name }}</h2>
+                        <h2 class="text-xl font-semibold">{{ generalProject.name }}</h2>
                         <p>
                             <strong class="text-lg">{{ generalCompletedLast7 }}</strong>
                             {{ generalCompletedLast7 === 1 ? 'task' : 'tasks' }} completed in the last 7 days
                         </p>
                     </div>
                     <div>
-                        <div v-for="objective in generalIncomplete" :key="objective.id" class="flex items-center gap-2 mb-1">
-                            <button @click="toggleComplete(objective.id, false)" class="w-5 h-5 rounded border border-dark bg-light flex-shrink-0 cursor-pointer"></button>
-                            <RouterLink :to="`/objectives/${objective.id}`" class="underline">{{ objective.name }}</RouterLink>
+                        <div v-for="objective in generalIncomplete" :key="objective.id" class="flex items-center gap-2 mb-1 relative">
+                            <button @click="toggleComplete(objective.id, false)" class="w-5 h-5 rounded border border-dark bg-light flex-shrink-0 cursor-pointer relative z-10"></button>
+                            <RouterLink :to="`/objectives/${objective.id}`" class="font-semibold after:absolute after:inset-0">{{ objective.name }}</RouterLink>
+                            <RowChevron />
                         </div>
                     </div>
                     <div v-if="generalCompletedToday.length">
-                        <h3 class="text-xl underline mt-2">Completed today</h3>
-                        <div v-for="objective in generalCompletedToday" :key="objective.id" class="flex items-center gap-2 mb-1">
-                            <button @click="toggleComplete(objective.id, true)" class="w-5 h-5 rounded border border-dark bg-intense flex-shrink-0 cursor-pointer"></button>
-                            <RouterLink :to="`/objectives/${objective.id}`" class="line-through">{{ objective.name }}</RouterLink>
+                        <h3 class="text-xl mt-2 font-semibold">Completed today</h3>
+                        <div v-for="objective in generalCompletedToday" :key="objective.id" class="flex items-center gap-2 mb-1 relative">
+                            <button @click="toggleComplete(objective.id, true)" class="w-5 h-5 rounded border border-dark bg-intense flex-shrink-0 cursor-pointer relative z-10"></button>
+                            <RouterLink :to="`/objectives/${objective.id}`" class="font-semibold line-through after:absolute after:inset-0">{{ objective.name }}</RouterLink>
+                            <RowChevron />
                         </div>
                     </div>
-                    <h3 class="text-xl underline mt-2">New</h3>
+                    <h3 class="text-xl mt-2 font-semibold">New</h3>
                     <form @submit.prevent="addObjective" class="flex gap-1">
                         <input type="text" class="p-0.5 border border-black rounded-md flex-grow bg-white text-black" v-model="objectiveForm.name" />
                         <button type="submit" class="text-white bg-dark px-2 rounded-md cursor-pointer">Add</button>
@@ -173,16 +179,19 @@ const incompleteObjectiveCount = (project: Project) =>
                 <div class="space-y-2">
                     <div class="bg-light rounded-md p-2 h-fit space-y-2">
                         <div class="flex justify-between items-center">
-                            <h3 class="text-xl underline">Upcoming Projects</h3>
+                            <h3 class="text-xl font-semibold">Upcoming Projects</h3>
                             <div class="rounded-full bg-white w-6 h-6 flex justify-center items-center border cursor-pointer" @click="upcomingReorderModalOpen = true">
                                 <font-awesome-icon icon="up-down" />
                             </div>
                         </div>
                         <div :class="upcomingTotalPages > 1 ? 'h-80 overflow-hidden' : ''">
                             <div v-for="project in pagedUpcoming" :key="project.id" class="mb-3">
-                                <h4 class="font-semibold underline">
-                                    <RouterLink :to="`/projects/${project.id}`">{{ project.name }}</RouterLink>
-                                </h4>
+                                <div class="flex items-center gap-2 relative">
+                                    <h4 class="font-semibold">
+                                        <RouterLink class="after:absolute after:inset-0" :to="`/projects/${project.id}`">{{ project.name }}</RouterLink>
+                                    </h4>
+                                    <RowChevron />
+                                </div>
                                 <p class="font-semibold">
                                     {{ incompleteObjectiveCount(project) }}
                                     {{ incompleteObjectiveCount(project) === 1 ? 'incomplete objective' : 'incomplete objectives' }}
@@ -196,13 +205,14 @@ const incompleteObjectiveCount = (project: Project) =>
                         </div>
                     </div>
                     <div class="bg-light rounded-md p-2">
-                        <div class="mb-4 underline text-xl">Completed Projects</div>
+                        <div class="mb-4 text-xl font-semibold">Completed Projects</div>
                         <div class="divide-y" :class="completedTotalPages > 1 ? 'h-80 overflow-hidden' : ''">
-                            <div v-for="project in pagedCompleted" :key="project.id" class="border-gray-500 flex justify-between mb-2">
-                                <h2><RouterLink :to="`/projects/${project.id}`">{{ project.name }}</RouterLink></h2>
-                                <span v-if="project.completed_at" class="flex-none text-xs text-gray-500 whitespace-nowrap">
+                            <div v-for="project in pagedCompleted" :key="project.id" class="border-gray-500 flex items-center gap-2 mb-2 relative">
+                                <h2 class="font-semibold after:absolute after:inset-0"><RouterLink :to="`/projects/${project.id}`">{{ project.name }}</RouterLink></h2>
+                                <span v-if="project.completed_at" class="flex-1 text-right text-xs text-gray-500 whitespace-nowrap">
                                     {{ new Date(project.completed_at * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric' }) }}
                                 </span>
+                                <RowChevron />
                             </div>
                         </div>
                         <div v-if="completedTotalPages > 1" class="flex items-center gap-2 mt-2">

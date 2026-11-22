@@ -99,3 +99,14 @@ input {
     margin-top: 0.25rem !important;
     margin-bottom: 0.25rem !important;
 }
+/* Underline means "link": names are links, so they underline on hover, and dim
+   while pressed for touch feedback. In the base layer so a utility (e.g.
+   hover:no-underline on a button-styled link) can opt out. */
+@layer base {
+  a:hover {
+    text-decoration-line: underline;
+  }
+  a:active {
+    opacity: 0.6;
+  }
+}

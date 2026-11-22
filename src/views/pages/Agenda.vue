@@ -90,7 +90,7 @@ async function onToggleObjective(id: string, nowComplete: boolean) {
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
             <div class="space-y-4">
-                <h3 class="text-xl underline mb-4 mt-4">Agenda</h3>
+                <h3 class="text-xl mb-4 mt-4 font-semibold">Agenda</h3>
             <div v-for="group in objectivesByDueDate" :key="group.date">
                 <h3 class="font-semibold border-b flex justify-between items-baseline gap-2">
                     <span>{{ group.label }}</span>
@@ -112,7 +112,7 @@ async function onToggleObjective(id: string, nowComplete: boolean) {
         </div>
 
         <div class="space-y-1">
-            <h3 class="text-xl underline mt-4">Completed Objectives</h3>
+            <h3 class="text-xl mt-4 font-semibold">Completed Objectives</h3>
             <div class="flex gap-2 my-2">
                 <button
                     type="button"

@@ -91,7 +91,7 @@ function formatDate(dt: string | null): string {
             <tbody>
                 <tr v-for="event in pagedEvents" :key="event.id" class="border-b border-gray-700">
                     <td class="py-2 pr-4 truncate">
-                        <RouterLink :to="`/events/${event.id}`">{{ event.name }}</RouterLink>
+                        <RouterLink :to="`/events/${event.id}`" class="font-semibold">{{ event.name }}</RouterLink>
                     </td>
                     <td class="py-2 pr-4">{{ formatDate(event.start_datetime) }}</td>
                     <td class="py-2 text-sm text-gray-300">{{ peopleSummary(event.people) }}</td>

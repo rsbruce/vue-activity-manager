@@ -61,7 +61,7 @@ async function restoreType(id: string) {
 
 <template>
     <div class="gap-2">
-        <h2 class="text-xl underline">{{ activityType ? 'Edit Activity Type: ' + activityType.name : 'New Activity Type' }}</h2>
+        <h2 class="text-xl font-semibold">{{ activityType ? 'Edit Activity Type: ' + activityType.name : 'New Activity Type' }}</h2>
         <form @submit.prevent="submit">
             <div class="flex flex-col gap-2">
                 <div class="flex flex-col gap-2 w-72">

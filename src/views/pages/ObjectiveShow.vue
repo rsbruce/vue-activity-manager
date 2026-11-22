@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Objective } from '@/types/projects'
 import { refreshCurrent } from '@/router/defineController'
 import { completeObjective, uncompleteObjective, setCurrentObjective } from '@/data/objectives'
@@ -6,9 +7,19 @@ import { createTask, completeTask, uncompleteTask, reorderTasks } from '@/data/t
 import ChildItemList from '../components/projects/ChildItemList.vue'
 import CompleteToggle from '../components/projects/CompleteToggle.vue'
 import DescriptionPanel from '../components/projects/DescriptionPanel.vue'
+import ShowPageHeader from '../components/projects/ShowPageHeader.vue'
 import { formatDueDate } from '@/utils/dueDate'
 
 const props = defineProps<{ objective: Objective; isCurrent: boolean }>()
+
+const crumbs = computed(() => {
+    const project = props.objective.project
+    const area = project?.project_area
+    return [
+        ...(area ? [{ label: area.name, to: `/project-categories/${area.id}` }] : []),
+        ...(project ? [{ label: project.name, to: `/projects/${project.id}` }] : []),
+    ]
+})
 
 const makeCurrent = async () => {
     await setCurrentObjective(props.objective.id)
@@ -36,13 +47,7 @@ const onReorder = async (items: { id: string; order: number | null }[]) => {
 
 <template>
     <div class="space-y-3 py-2">
-        <div class="text-2xl pb-2">
-            <RouterLink v-if="objective.project?.project_area" :to="`/project-categories/${objective.project.project_area.id}`">{{ objective.project.project_area.name }}</RouterLink>
-            <span v-if="objective.project?.project_area"> &gt; </span>
-            <RouterLink v-if="objective.project" :to="`/projects/${objective.project.id}`">{{ objective.project.name }}</RouterLink>
-            <span v-if="objective.project"> &gt; </span>
-            <span class="whitespace-nowrap">{{ objective.name }}</span>
-        </div>
+        <ShowPageHeader :crumbs="crumbs" :title="objective.name" :theme="objective.project?.project_area?.color_scheme" />
 
         <div class="flex items-center gap-3">
             <RouterLink :to="`/objectives/${objective.id}/edit`">Edit</RouterLink>

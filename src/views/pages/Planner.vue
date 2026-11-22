@@ -83,7 +83,7 @@ function timeRange(event: Event): string {
             />
         </div>
         <div class="space-y-2">
-            <h2 class="text-lg underline">Upcoming events</h2>
+            <h2 class="text-lg font-semibold">Upcoming events</h2>
             <div class="flex gap-2">
                 <button type="button" class="flex-1 px-3 py-0.5 rounded-md" :class="eventFilter === 'all' ? 'bg-sky-600 text-white' : 'bg-sky-200 text-black'" @click="eventFilter = 'all'">All</button>
                 <button type="button" class="flex-1 px-3 py-0.5 rounded-md" :class="eventFilter === 'work' ? 'bg-sky-600 text-white' : 'bg-sky-200 text-black'" @click="eventFilter = 'work'">Work</button>

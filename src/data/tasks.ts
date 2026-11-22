@@ -1,5 +1,5 @@
 import { query, exec } from '@/db'
-import type { Task, Objective, Project } from '@/types/projects'
+import type { Task, Objective, Project, ProjectCategory } from '@/types/projects'
 import { update, reorder } from './utils'
 
 export async function getTask(id: string): Promise<Task | undefined> {
@@ -15,6 +15,10 @@ export async function getTask(id: string): Promise<Task | undefined> {
                 const projects = await query<Project>('SELECT * FROM projects WHERE id = ?', [objective.project_id])
                 const project = projects[0]
                 if (project) {
+                    if (project.project_category_id) {
+                        const areas = await query<ProjectCategory>('SELECT * FROM project_categories WHERE id = ?', [project.project_category_id])
+                        if (areas[0]) project.project_area = areas[0]
+                    }
                     project.objectives = await query<Objective>(
                         'SELECT * FROM objectives WHERE project_id = ? AND deleted_at IS NULL ORDER BY "order"',
                         [objective.project_id],

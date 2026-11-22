@@ -34,7 +34,7 @@ const chooseLocal = async () => {
         >Local only</button>
         <RouterLink
           to="/sync-settings"
-          class="bg-sky-500 text-white rounded-md border-2 border-black px-3 py-1"
+          class="bg-sky-500 text-white rounded-md border-2 border-black px-3 py-1 hover:no-underline"
         >Set up sync</RouterLink>
       </div>
     </template>

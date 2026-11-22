@@ -16,7 +16,7 @@ defineProps<{
         <div class="flex flex-col gap-2">
             <template v-for="activityType in activityTypes" :key="activityType.id">
                 <div class="flex gap-2 items-center">
-                    <RouterLink :to="`/activity-types/${activityType.id}/edit`">
+                    <RouterLink :to="`/activity-types/${activityType.id}/edit`" class="font-semibold">
                         {{ activityType.name }}{{ activityType.deleted_at ? ' (Trashed)' : '' }}
                     </RouterLink>
                 </div>

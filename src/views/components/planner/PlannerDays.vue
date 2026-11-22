@@ -77,7 +77,7 @@ function projectsForDay(date: Date): ProjectItem[] {
     <div class="space-y-2">
         <div class="mb-12">
             <div class="space-y-1 mb-4">
-                <h4 class="text-xl underline mt-4 mb-2">{{ getDateDisplayName(startDate) }}</h4>
+                <h4 class="text-xl mt-4 mb-2 font-semibold">{{ getDateDisplayName(startDate) }}</h4>
                 <template v-for="item in projectsForDay(startDate)" :key="item.project.id">
                     <EditableProjectItem
                         :project="item.project"
@@ -98,7 +98,7 @@ function projectsForDay(date: Date): ProjectItem[] {
         </div>
         <div class="bg-slate-700 rounded-md p-2 shadow-md">
             <div v-for="i in 6" :key="i" class="space-y-1 mb-4">
-                <h4 class="text-xl underline">{{ getDateDisplayName(startDate.addDays(i)) }}</h4>
+                <h4 class="text-xl font-semibold">{{ getDateDisplayName(startDate.addDays(i)) }}</h4>
                 <template v-for="item in projectsForDay(startDate.addDays(i))" :key="item.project.id">
                     <StaticProjectItem
                         :project="item.project"

@@ -32,7 +32,7 @@ async function onDelete(id: string) {
 
 <template>
     <section class="space-y-3">
-        <h2 class="text-xl underline">Thought Thread</h2>
+        <h2 class="text-xl font-semibold">Thought Thread</h2>
         <ThoughtList :thoughts="thoughts" @update="onUpdate" @delete="onDelete" />
         <div class="max-w-xl pt-2">
             <ThoughtComposer @submit="onCreate" />

@@ -64,7 +64,7 @@ async function restoreActivity(id: string) {
 </script>
 
 <template>
-    <h2 class="text-xl underline mb-2">{{ activity ? 'Edit Activity: ' + activity.name : 'New Activity' }}</h2>
+    <h2 class="text-xl mb-2 font-semibold">{{ activity ? 'Edit Activity: ' + activity.name : 'New Activity' }}</h2>
     <div class="p-2 rounded-md bg-gray-300 shadow-md w-72 text-black">
         <form @submit.prevent="submit">
             <div class="flex flex-col gap-2">

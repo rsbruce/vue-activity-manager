@@ -38,7 +38,7 @@ const trash = async () => {
 
 <template>
     <div class="py-6 space-y-4">
-        <h2 class="text-xl underline">Edit Person: {{ person.firstname }}</h2>
+        <h2 class="text-xl font-semibold">Edit Person: {{ person.firstname }}</h2>
         <div class="p-2 rounded-md bg-gray-300 shadow-md w-72 text-black">
             <form @submit.prevent="submit" class="flex flex-col gap-2">
                 <label>

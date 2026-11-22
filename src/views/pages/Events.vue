@@ -122,7 +122,7 @@ const pastEvents = computed(() =>
 
 <template>
     <div class="py-6 space-y-6">
-        <h2 class="text-xl underline">New Event</h2>
+        <h2 class="text-xl font-semibold">New Event</h2>
         <div class="p-2 rounded-md bg-gray-300 shadow-md w-72 text-black">
             <form @submit.prevent="submit" class="flex flex-col gap-2">
                 <label>
@@ -153,12 +153,12 @@ const pastEvents = computed(() =>
         </div>
 
         <div class="space-y-2">
-            <h2 class="text-xl underline">Upcoming</h2>
+            <h2 class="text-xl font-semibold">Upcoming</h2>
             <EventsTable :events="futureEvents" />
         </div>
 
         <div class="space-y-2">
-            <h2 class="text-xl underline">Past</h2>
+            <h2 class="text-xl font-semibold">Past</h2>
             <EventsTable :events="pastEvents" />
         </div>
     </div>

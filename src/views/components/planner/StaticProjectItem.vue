@@ -22,7 +22,7 @@ function remove() {
 <template>
     <div class="card" :data-model-theme="theme">
         <div class="flex justify-between mb-4 items-center">
-            <RouterLink :to="`/projects/${project.id}`"><h3 class="text-lg text-black underline">{{ project.name }}</h3></RouterLink>
+            <RouterLink :to="`/projects/${project.id}`"><h3 class="text-lg text-black font-semibold">{{ project.name }}</h3></RouterLink>
             <div>
                 <div class="flex gap-2 text-sm">
                     <button v-if="!editing" class="border border-black bg-white text-black px-1 rounded-md cursor-pointer" @click="editing = true">Edit</button>

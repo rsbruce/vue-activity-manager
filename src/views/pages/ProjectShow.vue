@@ -7,8 +7,15 @@ import { createObjective, completeObjective, uncompleteObjective, reorderObjecti
 import ChildItemList from '../components/projects/ChildItemList.vue'
 import DescriptionPanel from '../components/projects/DescriptionPanel.vue'
 import StatusButtons from '../components/projects/StatusButtons.vue'
+import ShowPageHeader from '../components/projects/ShowPageHeader.vue'
 
 const props = defineProps<{ project: Project }>()
+
+const crumbs = computed(() =>
+    props.project.project_area
+        ? [{ label: props.project.project_area.name, to: `/project-categories/${props.project.project_area.id}` }]
+        : [],
+)
 
 const setStatus = async (status: string) => {
     await updateProjectStatus(props.project.id, status)
@@ -35,11 +42,7 @@ const onReorder = async (items: { id: string; order: number | null }[]) => {
 
 <template>
     <div class="space-y-3 py-2">
-        <div class="text-2xl pb-2">
-            <RouterLink :to="`/project-categories/${project.project_category_id}`">{{ project.project_area?.name }}</RouterLink>
-            <span> &gt; </span>
-            <span class="whitespace-nowrap">{{ project.name }}</span>
-        </div>
+        <ShowPageHeader :crumbs="crumbs" :title="project.name" :theme="project.project_area?.color_scheme" />
 
         <div class="flex gap-2 items-center">
             <RouterLink :to="`/projects/${project.id}/edit`">Edit</RouterLink>

@@ -45,7 +45,7 @@ const submit = async () => {
     <div class="py-6 space-y-6">
         <RouterLink to="/people/groups">Back to Groups</RouterLink>
 
-        <h2 class="text-xl underline">New Group</h2>
+        <h2 class="text-xl font-semibold">New Group</h2>
         <div class="p-2 rounded-md bg-gray-300 shadow-md w-72 text-black">
             <form @submit.prevent="submit" class="flex flex-col gap-2">
                 <label>
@@ -59,7 +59,7 @@ const submit = async () => {
         <PersonPicker :people="people" :exclude-ids="form.person_ids" @select="addMember" />
 
         <div v-if="addedPeople.length">
-            <h3 class="text-lg underline mb-2">Members</h3>
+            <h3 class="text-lg mb-2 font-semibold">Members</h3>
             <div class="space-y-2">
                 <div v-for="person in addedPeople" :key="person.id" class="flex gap-2 items-center">
                     <span>{{ person.firstname }} {{ person.lastname || '' }}</span>

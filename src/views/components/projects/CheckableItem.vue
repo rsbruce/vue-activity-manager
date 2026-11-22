@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { formatDueDate } from '@/utils/dueDate'
+import RowChevron from '../RowChevron.vue'
 
 const props = defineProps<{
     to: string
@@ -36,17 +37,17 @@ const toggle = () => {
 </script>
 
 <template>
-    <div class="flex gap-2 items-center pb-1 pt-0.5 border-b border-gray-500">
+    <div class="flex gap-2 items-center pb-1 pt-0.5 border-b border-gray-500 relative">
         <input
             type="checkbox"
-            class="min-w-5 h-5 flex-none cursor-pointer"
+            class="min-w-5 h-5 flex-none cursor-pointer relative z-10"
             :checked="isComplete"
             :disabled="(incompleteTasks ?? 0) > 0"
             @click="toggle"
         />
-        <RouterLink :to="to" class="font-semibold truncate min-w-0">{{ name }}
+        <RouterLink :to="to" class="font-semibold truncate min-w-0 after:absolute after:inset-0">{{ name }}
         <font-awesome-icon v-if="hasDescription" icon="file-lines" class="flex-none text-gray-700 text-sm" />
-        <font-awesome-icon v-if="dueDate" icon="clock" class="flex-none text-gray-700 text-sm" :title="`Due ${formatDueDate(dueDate)}`" />
+        <font-awesome-icon v-if="dueDate" icon="clock" class="flex-none text-gray-700 text-sm relative z-10" :title="`Due ${formatDueDate(dueDate)}`" />
         </RouterLink>
         <span v-if="completedAt" class="flex-1 text-right text-xs text-gray-500 whitespace-nowrap">
             {{ completedLabel }}
@@ -54,5 +55,6 @@ const toggle = () => {
         <span v-else-if="childLabel && (totalTasks ?? 0) > 0" class="flex-1 text-right text-sm whitespace-nowrap text-gray-500">
             {{ (totalTasks ?? 0) - (incompleteTasks ?? 0) }}/{{ totalTasks }} {{ childLabel }}
         </span>
+        <RowChevron />
     </div>
 </template>

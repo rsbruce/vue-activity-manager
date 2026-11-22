@@ -140,7 +140,7 @@ const pagedPeople = computed(() => {
             <RouterLink to="/people/groups">People Groups</RouterLink>
         </div>
 
-        <h2 class="text-xl underline">New Person</h2>
+        <h2 class="text-xl font-semibold">New Person</h2>
         <div class="p-2 rounded-md bg-gray-300 shadow-md w-72 text-black">
             <form @submit.prevent="submit" class="flex flex-col gap-2">
                 <label>
@@ -203,13 +203,13 @@ const pagedPeople = computed(() => {
                 <tbody>
                     <tr v-for="person in pagedPeople" :key="person.id" class="border-b border-gray-700">
                         <td class="py-2 pr-4">
-                            <RouterLink :to="`/people/${person.id}`">{{ person.firstname }} {{ person.lastname || '' }}</RouterLink>
+                            <RouterLink :to="`/people/${person.id}`" class="font-semibold">{{ person.firstname }} {{ person.lastname || '' }}</RouterLink>
                         </td>
                         <td class="py-2 pr-4">{{ person.events_count || 0 }}</td>
                         <td class="py-2 pr-4">{{ daysAgo(person.last_seen_date) }}</td>
                         <td class="py-2">
                             <template v-if="person.next_event_id">
-                                <RouterLink :to="`/events/${person.next_event_id}`">{{ person.next_event_name }}</RouterLink>
+                                <RouterLink :to="`/events/${person.next_event_id}`" class="font-semibold">{{ person.next_event_name }}</RouterLink>
                                 <span class="text-xs text-gray-400 ml-1">({{ formatDate(person.next_event_date) }})</span>
                             </template>
                             <span v-else class="text-gray-500">—</span>

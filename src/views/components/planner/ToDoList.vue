@@ -24,7 +24,7 @@ function add() {
 
 <template>
     <div class="bg-main p-2 rounded-md space-y-2 overflow-hidden" :data-model-theme="theme">
-        <h3 class="underline text-xl text-black">{{ projectName }}</h3>
+        <h3 class="text-xl text-black font-semibold">{{ projectName }}</h3>
         <form @submit.prevent="add">
             <div class="flex gap-2">
                 <input type="text" class="bg-white rounded-md flex-grow border border-black text-black px-1" v-model="name" />
@@ -46,7 +46,7 @@ function add() {
                     @toggle="(nowComplete) => emit('toggle', objective.id, nowComplete)"
                 />
             </div>
-            <h4 class="text-lg underline text-black">Completed Today</h4>
+            <h4 class="text-lg text-black font-semibold">Completed Today</h4>
             <div class="space-y-1 text-black">
                 <CheckableItem
                     v-for="objective in objectives.filter((o) => o.completed_at)"

@@ -60,11 +60,11 @@ const trash = async () => {
         <PersonPicker :people="people" :exclude-ids="memberIds" @select="addMember" />
 
         <div>
-            <h3 class="text-lg underline">Members</h3>
+            <h3 class="text-lg font-semibold">Members</h3>
             <div class="space-y-2">
                 <template v-for="person in group.people" :key="person.id">
                     <div class="flex gap-2 items-center">
-                        <RouterLink :to="`/people/${person.id}`">{{ person.firstname }} {{ person.lastname || '' }}</RouterLink>
+                        <RouterLink :to="`/people/${person.id}`" class="font-semibold">{{ person.firstname }} {{ person.lastname || '' }}</RouterLink>
                         <button @click="removeMember(person.id)" class="text-red-400 text-xs cursor-pointer">remove</button>
                     </div>
                 </template>

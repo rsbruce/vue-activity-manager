@@ -25,14 +25,14 @@ const activityTypes = computed(() =>
             <div class="grid md:grid-cols-3 gap-2">
                 <template v-for="group in activityTypeGroups" :key="group.activityType.id">
                     <div class="bg-main rounded-md p-2 text-black" :data-model-theme="group.activityType.theme">
-                        <h3 class="text-xl mb-2 underline">
+                        <h3 class="text-xl mb-2 font-semibold">
                             <RouterLink :to="`/activity-types/${group.activityType.id}/edit`">{{ group.activityType.name }}</RouterLink>
                         </h3>
                         <template v-if="group.activities.length">
                             <div class="space-y-1">
                                 <template v-for="activity in group.activities" :key="activity.id">
                                     <div class="flex border-b border-gray-700">
-                                        <RouterLink :to="`/activities/${activity.id}/edit`">
+                                        <RouterLink :to="`/activities/${activity.id}/edit`" class="font-semibold">
                                             {{ activity.name + (activity.deleted_at ? ' (Trashed)' : '') }}
                                         </RouterLink>
                                     </div>

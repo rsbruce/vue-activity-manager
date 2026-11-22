@@ -15,7 +15,7 @@ const emit = defineEmits<{ toggle: [id: string, nowComplete: boolean] }>()
 
 <template>
     <div class="bg-main rounded-md px-2 py-1 text-black" :data-model-theme="colorScheme ?? 'gray'">
-        <RouterLink v-if="name && to" :to="to" class="font-semibold block underline">{{ name }}</RouterLink>
+        <RouterLink v-if="name && to" :to="to" class="font-semibold block">{{ name }}</RouterLink>
         <div v-else-if="name" class="font-semibold">{{ name }}</div>
         <CheckableItem
             v-for="obj in objectives"

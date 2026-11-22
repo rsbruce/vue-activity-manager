@@ -86,7 +86,7 @@ watch(attendeeIds, (value) => {
 
 <template>
     <div class="py-6 space-y-4">
-        <h2 class="text-xl underline">Edit Event: {{ event.name }}</h2>
+        <h2 class="text-xl font-semibold">Edit Event: {{ event.name }}</h2>
         <div class="space-y-2">
             <div class="p-2 rounded-md bg-gray-300 shadow-md max-w-96 text-black">
                 <form @submit.prevent="submit" class="flex flex-col gap-2">

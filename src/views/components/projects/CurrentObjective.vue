@@ -64,7 +64,7 @@ const onReorder = async (items: { id: string; order: number | null }[]) => {
 <template>
     <div>
         <div class="flex items-center gap-3 mb-2 mt-4">
-            <h2 class="text-xl underline">Current Objective</h2>
+            <h2 class="text-xl font-semibold">Current Objective</h2>
             <button v-if="objective && !changing" class="bg-sky-500 text-white text-sm px-2 py-0.5 rounded-md cursor-pointer" @click="startChange">Change</button>
         </div>
 
@@ -72,11 +72,11 @@ const onReorder = async (items: { id: string; order: number | null }[]) => {
         <div v-if="objective && !changing" class="space-y-3">
             <div class="rounded-md bg-main px-3 py-2" :data-model-theme="objective.project?.project_area?.color_scheme ?? 'gray'">
             <div class="text-base">
-                <RouterLink v-if="objective.project?.project_area" :to="`/project-categories/${objective.project.project_area.id}`" class="hover:underline">{{ objective.project.project_area.name }}</RouterLink>
+                <RouterLink v-if="objective.project?.project_area" :to="`/project-categories/${objective.project.project_area.id}`">{{ objective.project.project_area.name }}</RouterLink>
                 <span v-if="objective.project?.project_area && objective.project"> / </span>
-                <RouterLink v-if="objective.project" :to="`/projects/${objective.project.id}`" class="hover:underline">{{ objective.project.name }}</RouterLink>
+                <RouterLink v-if="objective.project" :to="`/projects/${objective.project.id}`">{{ objective.project.name }}</RouterLink>
             </div>
-            <RouterLink :to="`/objectives/${objective.id}`" class="text-2xl hover:underline">{{ objective.name }}</RouterLink>
+            <RouterLink :to="`/objectives/${objective.id}`" class="text-2xl">{{ objective.name }}</RouterLink>
         </div>
 
         <div v-if="objective.due_date" class="text-sm">Due: {{ formatDueDate(objective.due_date) }}</div>

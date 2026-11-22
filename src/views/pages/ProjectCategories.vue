@@ -46,7 +46,7 @@ const reorder = async (items: { id: string; order: number | null }[]) => {
     <div class="py-6 grid lg:grid-cols-2 gap-3 w-full">
         <div class="space-y-2">
             <div class="flex gap-2 items-center">
-                <h2 class="text-xl underline">Categories</h2>
+                <h2 class="text-xl font-semibold">Categories</h2>
                 <div class="rounded-full bg-white w-6 h-6 flex justify-center items-center border cursor-pointer" @click="modalOpen = true">
                     <font-awesome-icon class="text-black" icon="up-down" />
                 </div>
@@ -61,7 +61,7 @@ const reorder = async (items: { id: string; order: number | null }[]) => {
                 <p v-if="!categories.length">No project categories yet. Create one below.</p>
 
                 <div class="p-2 rounded-md bg-gray-300 shadow-md text-black">
-                    <h4 class="text-xl underline mb-4">New Project Category</h4>
+                    <h4 class="text-xl mb-4 font-semibold">New Project Category</h4>
                     <form @submit.prevent="submit" class="flex flex-col gap-2">
                         <label>
                             <div>Name</div>
@@ -83,7 +83,7 @@ const reorder = async (items: { id: string; order: number | null }[]) => {
 
             <div class="space-y-2">
                 <div class="p-2 rounded-md bg-gray-300 shadow-md text-black">
-                    <h4 class="text-xl underline mb-4">To-Do List Project</h4>
+                    <h4 class="text-xl mb-4 font-semibold">To-Do List Project</h4>
                     <select
                         class="bg-white border border-black rounded-md w-full"
                         v-model="selectedToDoProject"
