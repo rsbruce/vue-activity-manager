@@ -6,7 +6,8 @@ import '@toast-ui/editor/dist/toastui-editor-viewer.css'
 // Read-only render via Toast UI's own Viewer (the lightweight viewer-only
 // bundle, not the full editor), so the rendered output matches the editor's
 // preview exactly — same parser, same built-in sanitizer.
-const props = defineProps<{ description: string | null }>()
+const props = defineProps<{ description: string | null; editable?: boolean }>()
+const emit = defineEmits<{ edit: [] }>()
 
 // Collapsed preview height: enough for a heading plus a couple of lines, so the
 // bottom fade has room without hiding everything. Content taller than this gets
@@ -63,7 +64,17 @@ onBeforeUnmount(teardown)
         class="relative bg-white text-black rounded-lg shadow-md overflow-hidden"
         :style="overflows && !expanded ? { maxHeight: `${COLLAPSED_PX}px` } : undefined"
     >
-        <div ref="content" class="description-viewer px-3 pt-2 pb-3"></div>
+        <div ref="content" class="description-viewer px-3 pt-2 pb-3" :class="editable ? 'pr-9' : ''"></div>
+
+        <button
+            v-if="editable"
+            type="button"
+            aria-label="Edit description"
+            class="absolute top-2 right-3 text-gray-700 cursor-pointer"
+            @click="emit('edit')"
+        >
+            <font-awesome-icon icon="pencil" />
+        </button>
 
         <!-- Collapsed: a short dark fade over just the bottom edge, full width to the
              rounded corners, with the label on its darkest part. -->

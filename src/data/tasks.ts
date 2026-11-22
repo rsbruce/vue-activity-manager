@@ -82,3 +82,8 @@ export async function upgradeTaskToObjective(task: Task): Promise<string | null>
     })
     return id
 }
+
+// In-place edits from the show page: only the given fields change.
+export async function patchTask(id: string, fields: { name?: string; description?: string | null; objective_id?: string }): Promise<void> {
+    await update('tasks', ['name', 'description', 'objective_id'], id, fields)
+}

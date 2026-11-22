@@ -256,3 +256,8 @@ export async function getToDoListProject(id: string): Promise<Project | undefine
     project.objectives = objectives
     return project
 }
+
+// In-place edits from the show page: only the given fields change.
+export async function patchProject(id: string, fields: { name?: string; description?: string | null; project_category_id?: string }): Promise<void> {
+    await update('projects', ['name', 'description', 'project_category_id'], id, fields)
+}

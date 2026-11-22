@@ -42,17 +42,6 @@ function openForItem(day: Date, event: CalendarEntry & { _id: string }) {
         projectId: event.projectId,
     })
 }
-
-function daysFromToday(date: Date): number {
-  const _MS_PER_DAY = 1000 * 60 * 60 * 24;
-  // Discard the time and time-zone information.
-  const today = new Date
-
-  const utc1 = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-  const utc2 = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-
-  return Math.floor((utc2 - utc1) / _MS_PER_DAY);
-}
 </script>
 
 <template>
@@ -63,13 +52,12 @@ function daysFromToday(date: Date): number {
                 :key="di"
                 class="lg:sticky lg:top-14 z-20 text-center my-px border-x border-b border-slate-900 flex flex-col"
                 :class="[
-                    day.isWeekend() ? 'bg-orange-500 text-white' : 'bg-orange-200 text-black',
+                    day.isoDate() === today ? 'bg-sky-500 text-white' : day.isWeekend() ? 'bg-orange-500 text-white' : 'bg-orange-200 text-black',
                     di === 0 && wi === 0 ? 'first:rounded-tl-md' : '',
                     di === 6 && wi === 0 ? 'last:rounded-tr-md' : ''
                 ]"
             >
-                <div class="h-12 relative">
-                    <div class="absolute right-1 bottom-1 text-xs">{{ daysFromToday(day) }}</div>
+                <div class="h-12">
                     <div>{{ day.toLocaleDateString('en-GB', { weekday: 'long' }) }}</div>
                     <div>{{ day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }}</div>
                 </div>
@@ -80,7 +68,8 @@ function daysFromToday(date: Date): number {
                     <div
                         v-for="event in calendarEvents(day)"
                         :key="event._id"
-                        class="bg-main rounded-[0.25rem] p-px text-left text-black"
+                        class="rounded-[0.25rem] p-px text-left text-black"
+                        :class="day.isoDate() < today ? 'bg-gray-400' : 'bg-main'"
                         :data-model-theme="event.colorScheme ?? 'gray'"
                         @click.stop="openForItem(day, event)"
                     >

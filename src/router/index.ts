@@ -22,11 +22,8 @@ import {
   categoryShowController,
   categoryEditController,
   projectShowController,
-  projectEditController,
   objectiveShowController,
-  objectiveEditController,
   taskShowController,
-  taskEditController,
 } from '@/controllers/projects.ts'
 import { plannerController } from '@/controllers/planner.ts'
 import { remindersIndexController, reminderShowController } from '@/controllers/reminders.ts'
@@ -103,13 +100,6 @@ const router = createRouter({
       props: projectShowController.props
     },
     {
-      path: '/projects/:id/edit',
-      name: 'Edit Project',
-      component: () => import('../views/pages/EditProject.vue'),
-      beforeEnter: projectEditController.beforeEnter,
-      props: projectEditController.props
-    },
-    {
       path: '/objectives/:id',
       name: 'Objective',
       component: () => import('../views/pages/ObjectiveShow.vue'),
@@ -117,25 +107,11 @@ const router = createRouter({
       props: objectiveShowController.props
     },
     {
-      path: '/objectives/:id/edit',
-      name: 'Edit Objective',
-      component: () => import('../views/pages/EditObjective.vue'),
-      beforeEnter: objectiveEditController.beforeEnter,
-      props: objectiveEditController.props
-    },
-    {
       path: '/tasks/:id',
       name: 'Task',
       component: () => import('../views/pages/TaskShow.vue'),
       beforeEnter: taskShowController.beforeEnter,
       props: taskShowController.props
-    },
-    {
-      path: '/tasks/:id/edit',
-      name: 'Edit Task',
-      component: () => import('../views/pages/EditTask.vue'),
-      beforeEnter: taskEditController.beforeEnter,
-      props: taskEditController.props
     },
     {
       path: '/people',

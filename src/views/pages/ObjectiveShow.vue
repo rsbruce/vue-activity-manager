@@ -3,12 +3,16 @@ import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Objective } from '@/types/projects'
 import { refreshCurrent } from '@/router/defineController'
-import { completeObjective, uncompleteObjective, setCurrentObjective, upgradeObjectiveToProject } from '@/data/objectives'
+import { completeObjective, uncompleteObjective, setCurrentObjective, upgradeObjectiveToProject, patchObjective, setObjectiveCompletedAt } from '@/data/objectives'
+import { softDelete, restore } from '@/data/utils'
 import { createTask, completeTask, uncompleteTask, reorderTasks } from '@/data/tasks'
 import ChildItemList from '../components/projects/ChildItemList.vue'
 import CompleteToggle from '../components/projects/CompleteToggle.vue'
-import DescriptionPanel from '../components/projects/DescriptionPanel.vue'
+import DescriptionSection from '../components/projects/DescriptionSection.vue'
 import ShowPageHeader from '../components/projects/ShowPageHeader.vue'
+import DueDateButton from '../components/projects/DueDateButton.vue'
+import MovePicker from '../components/projects/MovePicker.vue'
+import DeleteRestoreButton from '../components/DeleteRestoreButton.vue'
 import { formatDueDate } from '@/utils/dueDate'
 
 const props = defineProps<{ objective: Objective; isCurrent: boolean }>()
@@ -37,6 +41,24 @@ const makeCurrent = async () => {
     await refreshCurrent()
 }
 
+// ── In-place edits ────────────────────────────────────────────────────
+const patch = async (fields: Parameters<typeof patchObjective>[1]) => {
+    await patchObjective(props.objective.id, fields)
+    await refreshCurrent()
+}
+const setCompletedAt = async (seconds: number) => {
+    await setObjectiveCompletedAt(props.objective.id, seconds)
+    await refreshCurrent()
+}
+const trash = async () => {
+    await softDelete(props.objective.id, 'objectives')
+    await router.push(props.objective.project_id ? `/projects/${props.objective.project_id}` : '/project-categories')
+}
+const restoreObjective = async () => {
+    await restore(props.objective.id, 'objectives')
+    await refreshCurrent()
+}
+
 const toggleObjectiveComplete = async () => {
     await (props.objective.completed_at ? uncompleteObjective(props.objective.id) : completeObjective(props.objective.id))
     await refreshCurrent()
@@ -58,10 +80,15 @@ const onReorder = async (items: { id: string; order: number | null }[]) => {
 
 <template>
     <div class="space-y-3 py-2">
-        <ShowPageHeader :crumbs="crumbs" :title="objective.name" :theme="objective.project?.project_area?.color_scheme" />
+        <ShowPageHeader
+            :crumbs="crumbs"
+            :title="objective.name"
+            :theme="objective.project?.project_area?.color_scheme"
+            editable
+            @rename="(name) => patch({ name })"
+        />
 
         <div class="flex items-center gap-3">
-            <RouterLink :to="`/objectives/${objective.id}/edit`">Edit</RouterLink>
             <!-- A completed objective can't be current (the Agenda treats it as none). -->
             <template v-if="!objective.completed_at">
                 <span v-if="isCurrent" class="text-sm bg-sky-700 text-white px-2 py-0.5 rounded-md">Current objective</span>
@@ -94,9 +121,18 @@ const onReorder = async (items: { id: string; order: number | null }[]) => {
             <span v-if="objective.due_date" class="text-red-600">The due date ({{ formatDueDate(objective.due_date) }}) will be lost, as projects don't have one.</span>
         </p>
 
-        <CompleteToggle :completed-at="objective.completed_at" @toggle="toggleObjectiveComplete" />
-
-        <div v-if="objective.due_date" class="text-sm">Due: {{ formatDueDate(objective.due_date) }}</div>
+        <div class="flex flex-wrap items-start gap-2">
+            <CompleteToggle :completed-at="objective.completed_at" editable @toggle="toggleObjectiveComplete" @set-completed-at="setCompletedAt" />
+            <DueDateButton :due-date="objective.due_date" @set="(due_date) => patch({ due_date })" />
+            <MovePicker
+                v-if="objective.project?.project_area?.projects?.length"
+                label="Move to project"
+                :options="objective.project.project_area.projects"
+                :current-id="objective.project_id"
+                @move="(project_id) => patch({ project_id })"
+            />
+            <DeleteRestoreButton class="ml-auto" variant="pill" :deleted-at="objective.deleted_at" @trash="trash" @restore="restoreObjective" />
+        </div>
 
         <div class="space-y-2 mt-2" :data-model-theme="objective.project?.project_area?.color_scheme">
             <ChildItemList
@@ -109,7 +145,7 @@ const onReorder = async (items: { id: string; order: number | null }[]) => {
                 @toggle="onToggle"
                 @reorder="onReorder"
             />
-            <DescriptionPanel :description="objective.description" />
+            <DescriptionSection :description="objective.description" @save="(description) => patch({ description })" />
         </div>
     </div>
 </template>

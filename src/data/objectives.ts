@@ -198,3 +198,8 @@ export async function upgradeObjectiveToProject(objective: Objective): Promise<s
     })
     return projectId
 }
+
+// In-place edits from the show page: only the given fields change.
+export async function patchObjective(id: string, fields: { name?: string; description?: string | null; due_date?: string | null; project_id?: string }): Promise<void> {
+    await update('objectives', ['name', 'description', 'due_date', 'project_id'], id, fields)
+}

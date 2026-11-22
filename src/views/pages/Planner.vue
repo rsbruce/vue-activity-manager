@@ -94,11 +94,11 @@ function timeRange(event: Event): string {
                     v-for="event in filteredEvents"
                     :key="event.id"
                     :data-model-theme="event.color_scheme ?? 'gray'"
-                    class="px-2 py-1 rounded-md flex flex-col justify-between"
-                    :class="event.project_id || event.people?.length ? 'bg-main' : 'bg-gray-400'"
+                    class="px-2 py-1 rounded-md flex flex-col justify-between bg-main"
                 >
-                    <h4 class="font-semibold text-lg">
+                    <h4 class="font-semibold text-lg flex items-center gap-2">
                         <RouterLink :to="`/events/${event.id}`">{{ event.name }}</RouterLink>
+                        <font-awesome-icon v-if="event.people?.length" icon="user-group" class="flex-none text-sm text-gray-700" title="With people" />
                     </h4>
                     <div class="border-t border-gray-400">
                         <div class="text-sm">{{ event.start_datetime ? (new Date(event.start_datetime).toLocaleString('en-GB', {'weekday': 'long', 'day': 'numeric', 'month': 'long'})) : ''}}</div>

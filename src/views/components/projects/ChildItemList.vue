@@ -70,8 +70,10 @@ const modalOpen = ref(false)
 </script>
 
 <template>
-    <div :class="layout === 'row' ? 'grid grid-cols-1 md:grid-cols-2 gap-2 items-start' : 'space-y-2'">
-        <div class="h-fit bg-main rounded-md p-2 space-y-2">
+    <!-- Row: the grid stretches both columns to the taller one's height, so the
+         side-by-side boxes line up with no dead space under the shorter. -->
+    <div :class="layout === 'row' ? 'grid grid-cols-1 md:grid-cols-2 gap-2' : 'space-y-2'">
+        <div class="bg-main rounded-md p-2 space-y-2" :class="layout === 'row' ? '' : 'h-fit'">
             <div class="flex justify-between items-center mb-4">
                 <h2 class="text-xl font-semibold">{{ title }}</h2>
                 <div class="rounded-full bg-white w-6 h-6 flex justify-center items-center border cursor-pointer" @click="modalOpen = true">
@@ -111,7 +113,7 @@ const modalOpen = ref(false)
             </div>
         </div>
 
-        <div class="h-fit bg-light rounded-md p-2 space-y-2">
+        <div class="bg-light rounded-md p-2 space-y-2" :class="layout === 'row' ? '' : 'h-fit'">
             <h2 class="text-xl mb-2 font-semibold">Completed</h2>
             <div :class="completedTotalPages > 1 ? 'h-80 overflow-hidden' : ''">
                 <CheckableItem

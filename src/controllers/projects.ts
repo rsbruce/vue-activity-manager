@@ -71,17 +71,9 @@ export const categoryEditController = defineController<{ category: ProjectCatego
 )
 
 // ── Projects ──────────────────────────────────────────────────────────
-export const projectShowController = defineController<{ project: Project | undefined }>(
-    async (route: RouteLocationNormalized): Promise<{ project: Project | undefined }> => {
-        const project = await getProject(route.params.id as string)
-        return { project }
-    },
-)
-
-type ProjectEditData = { project: Project | undefined; categories: ProjectCategory[] }
-
-export const projectEditController = defineController<ProjectEditData>(
-    async (route: RouteLocationNormalized): Promise<ProjectEditData> => {
+// Categories are for moving the project in place.
+export const projectShowController = defineController<{ project: Project | undefined; categories: ProjectCategory[] }>(
+    async (route: RouteLocationNormalized) => {
         const [project, categories] = await Promise.all([
             getProject(route.params.id as string),
             getAllProjectCategories(),
@@ -91,11 +83,6 @@ export const projectEditController = defineController<ProjectEditData>(
 )
 
 // ── Objectives ────────────────────────────────────────────────────────
-const loadObjective = async (route: RouteLocationNormalized): Promise<{ objective: Objective | undefined }> => {
-    const objective = await getObjective(route.params.id as string)
-    return { objective }
-}
-
 export const objectiveShowController = defineController<{ objective: Objective | undefined; isCurrent: boolean }>(
     async (route: RouteLocationNormalized) => {
         const id = route.params.id as string
@@ -103,7 +90,6 @@ export const objectiveShowController = defineController<{ objective: Objective |
         return { objective, isCurrent: currentId === id }
     },
 )
-export const objectiveEditController = defineController<{ objective: Objective | undefined }>(loadObjective)
 
 // ── Tasks ─────────────────────────────────────────────────────────────
 const loadTask = async (route: RouteLocationNormalized): Promise<{ task: Task | undefined }> => {
@@ -112,4 +98,3 @@ const loadTask = async (route: RouteLocationNormalized): Promise<{ task: Task | 
 }
 
 export const taskShowController = defineController<{ task: Task | undefined }>(loadTask)
-export const taskEditController = defineController<{ task: Task | undefined }>(loadTask)
