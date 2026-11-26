@@ -51,7 +51,14 @@ async function toggleReminder(reminderId: string, nowResolved: boolean) {
 
 // Upcoming-events filter: all, work (has a project), or non-work.
 const eventFilter = ref<'all' | 'work' | 'non-work'>('all')
+// The filter only means something when there are both kinds; otherwise its
+// buttons are hidden and everything shows (even if a filter was picked before
+// a sync changed the mix).
+const hasBothKinds = computed(() =>
+    props.nextEvents.some((e) => e.project_id) && props.nextEvents.some((e) => !e.project_id),
+)
 const filteredEvents = computed(() => {
+    if (!hasBothKinds.value) return props.nextEvents
     if (eventFilter.value === 'work') return props.nextEvents.filter((e) => e.project_id)
     if (eventFilter.value === 'non-work') return props.nextEvents.filter((e) => !e.project_id)
     return props.nextEvents
@@ -84,7 +91,7 @@ function timeRange(event: Event): string {
         </div>
         <div class="space-y-2">
             <h2 class="text-lg font-semibold">Upcoming events</h2>
-            <div class="flex gap-2">
+            <div v-if="hasBothKinds" class="flex gap-2">
                 <button type="button" class="flex-1 px-3 py-0.5 rounded-md" :class="eventFilter === 'all' ? 'bg-sky-600 text-white' : 'bg-sky-200 text-black'" @click="eventFilter = 'all'">All</button>
                 <button type="button" class="flex-1 px-3 py-0.5 rounded-md" :class="eventFilter === 'work' ? 'bg-sky-600 text-white' : 'bg-sky-200 text-black'" @click="eventFilter = 'work'">Work</button>
                 <button type="button" class="flex-1 px-3 py-0.5 rounded-md" :class="eventFilter === 'non-work' ? 'bg-sky-600 text-white' : 'bg-sky-200 text-black'" @click="eventFilter = 'non-work'">Non-work</button>
