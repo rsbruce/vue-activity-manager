@@ -101,7 +101,6 @@ const modalOpen = ref(false)
                     :due-date="item.due_date"
                     @toggle="(nowComplete) => emit('toggle', { id: item.id, nowComplete })"
                 />
-                <p v-if="!incompleteItems.length" class="italic">No {{ title.toLowerCase() }} yet.</p>
             </div>
             <div class="text-sm text-gray-700" v-if="incompleteItems.length > PAGE_SIZE">
                 Showing {{ (incompletePage - 1) * PAGE_SIZE + 1 }}–{{ Math.min(incompletePage * PAGE_SIZE, incompleteItems.length) }} of {{ incompleteItems.length }}
