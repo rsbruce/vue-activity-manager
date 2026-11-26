@@ -1,0 +1,13 @@
+// Cloudflare deploy config. Static assets only: `wrangler deploy` uploads the
+// already-built dist/ (from `npm run build:cloudflare`) and does not build.
+// Without this file, wrangler auto-configures the project and re-runs
+// `vite build`, wiping dist/updates/ (the live-update bundle) before upload.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vue-activity-manager",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
