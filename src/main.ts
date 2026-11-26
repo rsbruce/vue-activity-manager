@@ -38,4 +38,4 @@ app.use(router)
 
 app.mount('#app')
 
-startLiveUpdates()
+void startLiveUpdates()

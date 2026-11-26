@@ -5,9 +5,10 @@ import { CapacitorUpdater } from '@capgo/capacitor-updater'
 // Live updates: the native app downloads new web bundles published alongside the
 // website (scripts/make-update-bundle.mjs) instead of needing a new APK. Checked
 // on launch and whenever the app comes back to the foreground; a new bundle
-// downloads in the background and takes over the next time the app is
-// backgrounded. If it fails to start (never calls notifyAppReady), the plugin
-// rolls back to the previous bundle.
+// downloads quietly and is only switched to on the next cold start (after the
+// app was fully closed), so the app never reloads under you mid-use. If a
+// bundle fails to start (never calls notifyAppReady), the plugin rolls back to
+// the previous one.
 //
 // Web-only: anything native (a new plugin, permissions, the Background Runner's
 // notifications.js) still needs an APK. Bump liveUpdate.minNative in
@@ -20,16 +21,36 @@ const MANIFEST_URL = import.meta.env.VITE_UPDATE_URL
 
 let checking = false
 
-export function startLiveUpdates(): void {
+export async function startLiveUpdates(): Promise<void> {
     if (!Capacitor.isNativePlatform()) return
     // Confirm this bundle booted, as early as possible — otherwise the plugin
     // treats it as broken and rolls back.
-    void CapacitorUpdater.notifyAppReady()
+    await CapacitorUpdater.notifyAppReady()
+    // This only runs when the JS boots, i.e. a cold start: the moment to switch
+    // to a bundle downloaded last session. set() reloads straight into it.
+    if (await applyDownloadedBundle()) return
     if (!MANIFEST_URL) return
     void checkForUpdate()
     void App.addListener('appStateChange', ({ isActive }) => {
         if (isActive) void checkForUpdate()
     })
+}
+
+// A fully downloaded bundle that hasn't run yet ('pending') and isn't this one.
+// Newest first, in case more than one arrived before a restart.
+async function applyDownloadedBundle(): Promise<boolean> {
+    try {
+        const { bundles } = await CapacitorUpdater.list()
+        const pending = bundles
+            .filter((b) => b.status === 'pending' && b.version !== __APP_BUILD_ID__)
+            .sort((a, b) => b.downloaded.localeCompare(a.downloaded))[0]
+        if (!pending) return false
+        await CapacitorUpdater.set({ id: pending.id })
+        return true
+    } catch (e) {
+        console.warn('Applying downloaded update failed', e)
+        return false
+    }
 }
 
 async function checkForUpdate(): Promise<void> {
@@ -44,15 +65,13 @@ async function checkForUpdate(): Promise<void> {
         const { native } = await CapacitorUpdater.current()
         if (compareVersions(native, manifest.minNative) < 0) return
 
-        // Already downloaded (waiting to apply)? Reuse it. One that failed before
-        // has been rolled back from, so don't try it again.
+        // Already downloaded or downloading? It'll be applied on the next cold
+        // start. One that failed before has been rolled back from, so don't try
+        // it again.
         const { bundles } = await CapacitorUpdater.list()
-        const existing = bundles.find((b) => b.version === manifest.version)
-        if (existing?.status === 'error') return
-        const bundle = existing && existing.status !== 'deleted'
-            ? existing
-            : await CapacitorUpdater.download({ url: manifest.url, version: manifest.version })
-        await CapacitorUpdater.next({ id: bundle.id })
+        const existing = bundles.find((b) => b.version === manifest.version && b.status !== 'deleted')
+        if (existing) return
+        await CapacitorUpdater.download({ url: manifest.url, version: manifest.version })
     } catch (e) {
         console.warn('Live update check failed', e)
     } finally {
