@@ -8,8 +8,18 @@ import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import tailwindcss from '@tailwindcss/vite'
 
+// A unique id per build. Baked into the JS (so a running bundle knows what it
+// is) and written to dist/build-id.txt (so scripts/make-update-bundle.mjs names
+// the live-update bundle the same). The commit SHA is set on Cloudflare builds.
+const buildId = [process.env.WORKERS_CI_COMMIT_SHA?.slice(0, 8), Date.now().toString(36)]
+  .filter(Boolean)
+  .join('-')
+
 // https://vite.dev/config/
 export default defineConfig({
+  define: {
+    __APP_BUILD_ID__: JSON.stringify(buildId),
+  },
   plugins: [
     vue(),
     vueDevTools(),
@@ -23,6 +33,13 @@ export default defineConfig({
       apply: 'serve',
       transformIndexHtml(html) {
         return html.replace('<title>Activity Manager</title>', '<title>LOCAL Activity Manager</title>')
+      },
+    },
+    {
+      name: 'build-id-file',
+      apply: 'build',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'build-id.txt', source: buildId })
       },
     },
     {

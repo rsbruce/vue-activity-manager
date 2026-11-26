@@ -1,0 +1,5 @@
+# Cloudflare static assets headers. The native app fetches live updates from
+# https://localhost (cross-origin), and must always see the latest version.json.
+/updates/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache

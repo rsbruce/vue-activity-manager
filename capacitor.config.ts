@@ -5,6 +5,15 @@ const config: CapacitorConfig = {
   appName: 'Activity Manager',
   webDir: 'dist',
   plugins: {
+    // Live updates, self-hosted: src/liveUpdate.ts checks our own version.json
+    // and downloads bundles itself, so the plugin's automatic mode and every
+    // Capgo endpoint (update checks, channels, usage stats) are switched off.
+    CapacitorUpdater: {
+      autoUpdate: false,
+      updateUrl: '',
+      channelUrl: '',
+      statsUrl: '',
+    },
     BackgroundRunner: {
       label: 'dev.rsbruce.activitymanager.notifications',
       // Relative to webDir — public/notifications.js is copied to dist/ by Vite.

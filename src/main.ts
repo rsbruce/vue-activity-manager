@@ -7,6 +7,7 @@ import { defineCustomElements as defineJeepSqlite } from 'jeep-sqlite/loader'
 import { createApp } from 'vue'
 import App from './App.vue'
 import router from './router'
+import { startLiveUpdates } from './liveUpdate'
 
 // On web the SQLite plugin falls back to sql.js inside the jeep-sqlite custom
 // element, persisted to IndexedDB. The element must exist in the DOM and the
@@ -36,3 +37,5 @@ app.component('font-awesome-icon', FontAwesomeIcon)
 app.use(router)
 
 app.mount('#app')
+
+startLiveUpdates()
