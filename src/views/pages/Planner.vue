@@ -73,7 +73,7 @@ function timeRange(event: Event): string {
 </script>
 
 <template>
-    <div class="grid lg:grid-cols-2 gap-2 mt-6 mb-10">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-2 mt-6 mb-10">
         <div class="space-y-2">
             <ToDoList
                 v-if="toDoList && toDoListCategory"
@@ -92,9 +92,9 @@ function timeRange(event: Event): string {
         <div class="space-y-2">
             <h2 class="text-lg font-semibold">Upcoming events</h2>
             <div v-if="hasBothKinds" class="flex gap-2">
-                <button type="button" class="flex-1 px-3 py-0.5 rounded-md" :class="eventFilter === 'all' ? 'bg-sky-600 text-white' : 'bg-sky-200 text-black'" @click="eventFilter = 'all'">All</button>
-                <button type="button" class="flex-1 px-3 py-0.5 rounded-md" :class="eventFilter === 'work' ? 'bg-sky-600 text-white' : 'bg-sky-200 text-black'" @click="eventFilter = 'work'">Work</button>
-                <button type="button" class="flex-1 px-3 py-0.5 rounded-md" :class="eventFilter === 'non-work' ? 'bg-sky-600 text-white' : 'bg-sky-200 text-black'" @click="eventFilter = 'non-work'">Non-work</button>
+                <button type="button" class="flex-1 px-2 py-0.5 rounded-md whitespace-nowrap" :class="eventFilter === 'all' ? 'bg-sky-600 text-white' : 'bg-sky-200 text-black'" @click="eventFilter = 'all'">All</button>
+                <button type="button" class="flex-1 px-2 py-0.5 rounded-md whitespace-nowrap" :class="eventFilter === 'work' ? 'bg-sky-600 text-white' : 'bg-sky-200 text-black'" @click="eventFilter = 'work'">Work</button>
+                <button type="button" class="flex-1 px-2 py-0.5 rounded-md whitespace-nowrap" :class="eventFilter === 'non-work' ? 'bg-sky-600 text-white' : 'bg-sky-200 text-black'" @click="eventFilter = 'non-work'">Non-work</button>
             </div>
             <div class="mb-4 gap-2 grid grid-cols-1">
                 <div
