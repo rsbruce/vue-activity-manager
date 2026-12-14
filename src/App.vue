@@ -19,16 +19,25 @@ import DemoModal from '@/views/components/DemoModal.vue'
 
 const SERVER_URL = import.meta.env.VITE_SYNC_URL
 
+// `match`: path prefixes that count as being in this section, so e.g. an
+// objective's page highlights Projects.
 const NAV_LINKS = [
-  { to: '/', label: 'Home' },
-  { to: '/agenda', label: 'Agenda' },
-  { to: '/project-categories', label: 'Projects' },
-  { to: '/timetable', label: 'Timetable' },
-  { to: '/activities/tracking', label: 'Habits' },
-  { to: '/events', label: 'Events' },
-  { to: '/people', label: 'People' },
-  { to: '/sync-settings', label: 'Sync' },
+  { to: '/', label: 'Home', icon: 'house', match: [] },
+  { to: '/agenda', label: 'Agenda', icon: 'list-check', match: ['/agenda'] },
+  { to: '/project-categories', label: 'Projects', icon: 'diagram-project', match: ['/project-categories', '/projects', '/objectives', '/tasks'] },
+  { to: '/timetable', label: 'Timetable', icon: 'calendar-week', match: ['/timetable'] },
+  { to: '/activities/tracking', label: 'Habits', icon: 'repeat', match: ['/activities', '/activity-types'] },
+  { to: '/events', label: 'Events', icon: 'calendar-check', match: ['/events'] },
+  { to: '/people', label: 'People', icon: 'address-book', match: ['/people'] },
+  { to: '/sync-settings', label: 'Sync', icon: 'rotate', match: ['/sync-settings'] },
 ]
+
+// Desktop: Sync sits apart at the far right; the rest are the main sections.
+const mainNavLinks = NAV_LINKS.filter((l) => l.to !== '/sync-settings')
+const syncNavLink = NAV_LINKS.find((l) => l.to === '/sync-settings')!
+
+const isActiveLink = (link: (typeof NAV_LINKS)[number]) =>
+  link.to === '/' ? route.path === '/' : link.match.some((p) => route.path === p || route.path.startsWith(p + '/'))
 
 const { isReady, status, isDbEmpty, syncStatus, syncError, init, sync, errorMessage } = useSyncEngine()
 const initError = ref('')
@@ -197,17 +206,37 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <MobileNav :links="NAV_LINKS" @purge="showPurge = true" />
-  <div class="container max-w-5xl mx-auto pt-2 md:pt-4 mb-10 px-1">
-    <nav class="hidden md:flex text-lg border-b mb-2 gap-4 overflow-auto items-center">
-        <RouterLink v-for="link in NAV_LINKS" :key="link.to" :to="link.to">{{ link.label }}</RouterLink>
+  <MobileNav :links="NAV_LINKS" :is-active="isActiveLink" @purge="showPurge = true" />
+  <!-- Desktop nav: full-width bar pinned to the top (h-14; the Timetable's own
+       sticky bars offset by that), with the current section as a white pill. -->
+  <header class="hidden md:block sticky top-0 z-40 h-14 bg-slate-900/90 backdrop-blur border-b border-slate-700">
+    <nav class="container max-w-5xl mx-auto h-full px-1 flex items-center gap-1 overflow-x-auto">
+      <img src="/favicon.svg" alt="" class="w-6 h-6 mr-3 shrink-0 rounded-sm" />
+      <RouterLink
+        v-for="link in mainNavLinks"
+        :key="link.to"
+        :to="link.to"
+        class="shrink-0 px-3 py-1.5 rounded-md transition-colors hover:no-underline"
+        :class="isActiveLink(link) ? 'bg-white text-slate-900! font-semibold shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'"
+        :aria-current="isActiveLink(link) ? 'page' : undefined"
+      ><font-awesome-icon :icon="link.icon" class="mr-1.5 text-sm" />{{ link.label }}</RouterLink>
+      <div class="ml-auto shrink-0 flex items-center gap-2">
         <button
           v-if="isDemo"
           type="button"
-          class="ml-auto shrink-0 bg-red-600 text-white text-sm px-3 py-1 rounded-md cursor-pointer"
+          class="bg-red-600 text-white text-sm px-3 py-1 rounded-md cursor-pointer"
           @click="showPurge = true"
         >Purge demo data</button>
+        <RouterLink
+          :to="syncNavLink.to"
+          class="px-3 py-1.5 rounded-md transition-colors hover:no-underline"
+          :class="isActiveLink(syncNavLink) ? 'bg-white text-slate-900! font-semibold shadow-md' : 'text-slate-300 hover:bg-slate-800 hover:text-white'"
+          :aria-current="isActiveLink(syncNavLink) ? 'page' : undefined"
+        ><font-awesome-icon :icon="syncNavLink.icon" class="mr-1.5 text-sm" />{{ syncNavLink.label }}</RouterLink>
+      </div>
     </nav>
+  </header>
+  <div class="container max-w-5xl mx-auto pt-2 md:pt-4 mb-10 px-1">
     <div v-if="blocking" class="boot">
       <p>{{ bootMessage }}</p>
     </div>

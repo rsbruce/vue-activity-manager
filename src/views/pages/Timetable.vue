@@ -162,7 +162,7 @@ onUnmounted(() => clearInterval(timer))
         </div>
 
         <!-- Day navigator (hidden on summary) -->
-        <div v-show="view !== 'summary'" class="sticky top-0 z-40 bg-slate-900 py-2">
+        <div v-show="view !== 'summary'" class="sticky top-0 md:top-14 z-40 md:z-30 bg-slate-900 py-2">
             <DayNavigator
                 @week-before="navigate(-7)"
                 @day-before="navigate(-1)"

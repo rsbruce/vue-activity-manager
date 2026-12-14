@@ -55,7 +55,7 @@ function itemTimeRange(cell: TimetableCell, slot: number): string {
     <div>
         <!-- Day header -->
         <div
-            class="sticky top-12 z-20 h-12 text-center my-px border-x border-b border-slate-900"
+            class="sticky top-12 md:top-26 z-20 h-12 text-center my-px border-x border-b border-slate-900"
             :class="[
                 day.isWeekend() ? 'bg-orange-500 text-white' : 'bg-orange-200 text-black',
                 roundedLeft ? 'rounded-tl-md' : '',

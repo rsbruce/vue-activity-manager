@@ -3,7 +3,10 @@ import { ref, watch, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDemoMode } from '@/composables/useDemoMode'
 
-defineProps<{ links: { to: string; label: string }[] }>()
+defineProps<{
+  links: { to: string; label: string; icon: string; match: string[] }[]
+  isActive: (link: { to: string; label: string; icon: string; match: string[] }) => boolean
+}>()
 const emit = defineEmits<{ purge: [] }>()
 
 const { isDemo } = useDemoMode()
@@ -69,13 +72,15 @@ onBeforeUnmount(() => {
         <font-awesome-icon icon="xmark" />
       </button>
     </div>
-    <nav class="flex flex-col gap-4 px-6 py-4 text-lg" :class="{ 'opacity-50 pointer-events-none': navigating }">
+    <nav class="flex flex-col gap-1 px-4 py-4 text-lg" :class="{ 'opacity-50 pointer-events-none': navigating }">
       <button
         v-for="link in links"
         :key="link.to"
         @click="navigate(link.to)"
-        class="text-left cursor-pointer"
-      >{{ link.label }}</button>
+        class="text-left cursor-pointer px-3 py-2 rounded-md"
+        :class="isActive(link) ? 'bg-white text-slate-900! font-semibold shadow-md' : 'text-slate-300'"
+        :aria-current="isActive(link) ? 'page' : undefined"
+      ><font-awesome-icon :icon="link.icon" class="mr-3 w-5" />{{ link.label }}</button>
     </nav>
     <button
       v-if="isDemo"

@@ -50,7 +50,7 @@ function openForItem(day: Date, event: CalendarEntry & { _id: string }) {
             <div
                 v-for="(day, di) in week"
                 :key="di"
-                class="lg:sticky lg:top-14 z-20 text-center my-px border-x border-b border-slate-900 flex flex-col"
+                class="lg:sticky lg:top-28 z-20 text-center my-px border-x border-b border-slate-900 flex flex-col"
                 :class="[
                     day.isoDate() === today ? 'bg-sky-500 text-white' : day.isWeekend() ? 'bg-orange-500 text-white' : 'bg-orange-200 text-black',
                     di === 0 && wi === 0 ? 'first:rounded-tl-md' : '',
