@@ -2,12 +2,16 @@
 // src/liveUpdate.ts). Run after `vite build` on the Cloudflare build:
 //
 //   dist/updates/bundle-<build id>.zip   the web app, index.html at the zip root
-//   dist/updates/version.json            { version, url, minNative }
+//   dist/updates/version.json            { version, url, checksum, minNative }
+//
+// checksum is the zip's SHA-256 (lowercase hex): the updater plugin refuses to
+// install an unencrypted bundle without one, and verifies the download with it.
 //
 // Skipped (with a note) when VITE_UPDATE_URL isn't set: a bundle built without
 // it couldn't check for later updates, so it must never be published.
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import { createHash } from 'node:crypto'
 import { zipSync } from 'fflate'
 
 const DIST = 'dist'
@@ -39,9 +43,11 @@ if (!files['index.html']) throw new Error('make-update-bundle: dist/index.html m
 
 const zipName = `bundle-${version}.zip`
 mkdirSync(OUT, { recursive: true })
-writeFileSync(join(OUT, zipName), zipSync(files, { level: 9 }))
+const zip = zipSync(files, { level: 9 })
+const checksum = createHash('sha256').update(zip).digest('hex')
+writeFileSync(join(OUT, zipName), zip)
 writeFileSync(
     join(OUT, 'version.json'),
-    JSON.stringify({ version, url: new URL(zipName, manifestUrl).href, minNative: liveUpdate.minNative }, null, 2),
+    JSON.stringify({ version, url: new URL(zipName, manifestUrl).href, checksum, minNative: liveUpdate.minNative }, null, 2),
 )
 console.log(`make-update-bundle: ${zipName} (${Object.keys(files).length} files), minNative ${liveUpdate.minNative}`)

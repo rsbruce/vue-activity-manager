@@ -58,6 +58,10 @@ const signOut = async () => {
   await setLocalOnly()
   window.location.reload()
 }
+
+// Which web bundle is running: compare with /updates/version.json to check
+// that a live update has been applied on the native app.
+const buildId = __APP_BUILD_ID__
 </script>
 
 <template>
@@ -119,5 +123,6 @@ const signOut = async () => {
 
       <p v-if="error" class="text-red-400 text-sm whitespace-pre-wrap">{{ error }}</p>
     </template>
+    <p class="text-xs text-gray-400">Build {{ buildId }}</p>
   </div>
 </template>

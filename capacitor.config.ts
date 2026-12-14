@@ -4,6 +4,10 @@ const config: CapacitorConfig = {
   appId: 'dev.rsbruce.activitymanager',
   appName: 'Activity Manager',
   webDir: 'dist',
+  // Capacitor logs every plugin call (so every SQLite statement) in debug
+  // builds, which buries everything else in the console. Our own console
+  // output still shows in DevTools (chrome://inspect).
+  loggingBehavior: 'none',
   plugins: {
     // Live updates, self-hosted: src/liveUpdate.ts checks our own version.json
     // and downloads bundles itself, so the plugin's automatic mode and every
