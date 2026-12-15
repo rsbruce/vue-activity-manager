@@ -29,7 +29,7 @@ const props = defineProps<{
     weeks: number
 }>()
 
-const view = ref<'timetable' | 'calendar' | 'summary'>('timetable')
+const view = ref<'timetable' | 'calendar' | 'summary'>('calendar')
 const exportModalOpen = ref(false)
 
 // Local, navigable copies (re-queried locally instead of round-tripping a server).

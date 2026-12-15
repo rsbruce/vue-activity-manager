@@ -43,8 +43,10 @@ const router = createRouter({
       beforeEnter: plannerController.beforeEnter,
       props: plannerController.props
     },
+    // Old address, kept so bookmarks and open tabs still land on the page.
+    { path: '/timetable', redirect: (to) => ({ path: '/calendar', query: to.query }) },
     {
-      path: '/timetable',
+      path: '/calendar',
       name: 'Timetable',
       component: () => import('../views/pages/Timetable.vue'),
       beforeEnter: timetableController.beforeEnter,

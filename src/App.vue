@@ -25,7 +25,7 @@ const NAV_LINKS = [
   { to: '/', label: 'Home', icon: 'house', match: [] },
   { to: '/agenda', label: 'Agenda', icon: 'list-check', match: ['/agenda'] },
   { to: '/project-categories', label: 'Projects', icon: 'diagram-project', match: ['/project-categories', '/projects', '/objectives', '/tasks'] },
-  { to: '/timetable', label: 'Timetable', icon: 'calendar-week', match: ['/timetable'] },
+  { to: '/calendar', label: 'Calendar', icon: 'calendar-week', match: ['/calendar'] },
   { to: '/activities/tracking', label: 'Habits', icon: 'repeat', match: ['/activities', '/activity-types'] },
   { to: '/events', label: 'Events', icon: 'calendar-check', match: ['/events'] },
   { to: '/people', label: 'People', icon: 'address-book', match: ['/people'] },
