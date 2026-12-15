@@ -39,6 +39,7 @@ export type Objective = {
     order: number | null
     completed_at: number | null
     due_date: string | null
+    created_at?: number
     deleted_at: string | null
     tasks?: Task[]
     project?: Project

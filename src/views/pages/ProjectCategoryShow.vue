@@ -96,7 +96,7 @@ const incompleteObjectiveCount = (project: Project) =>
 
 <template>
     <div class="space-y-3 py-2">
-        <ShowPageHeader :crumbs="[{ label: 'Project Categories', to: '/project-categories' }]" :title="category.name" :theme="category.color_scheme" />
+        <ShowPageHeader :crumbs="[{ label: 'Projects', to: '/project-categories' }]" :title="category.name" :theme="category.color_scheme" />
 
         <div class="flex gap-4 items-center">
             <RouterLink :to="`/project-categories/${category.id}/edit`">Edit Category</RouterLink>

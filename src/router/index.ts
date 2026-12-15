@@ -75,7 +75,7 @@ const router = createRouter({
     },
     {
       path: '/project-categories',
-      name: 'Project Categories',
+      name: 'Projects',
       component: () => import('../views/pages/ProjectCategories.vue'),
       beforeEnter: categoriesIndexController.beforeEnter,
       props: categoriesIndexController.props

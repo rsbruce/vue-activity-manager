@@ -4,7 +4,8 @@ import { formatDueDate } from '@/utils/dueDate'
 
 // Due date control styled to sit beside CompleteToggle. Clicking opens the native
 // date picker (a hidden date input over the button, so the picker anchors here).
-const props = defineProps<{ dueDate: string | null }>()
+// iconOnly: just the calendar icon, for scheduling from a list row.
+const props = defineProps<{ dueDate: string | null; iconOnly?: boolean }>()
 const emit = defineEmits<{ set: [date: string | null] }>()
 
 const input = ref<HTMLInputElement | null>(null)
@@ -28,7 +29,17 @@ function onChange(e: Event) {
 
 <template>
     <div class="relative w-fit text-black">
+        <button
+            v-if="iconOnly"
+            type="button"
+            aria-label="Set due date"
+            class="flex items-center justify-center w-8 h-8 text-gray-700 cursor-pointer"
+            @click="open"
+        >
+            <font-awesome-icon icon="calendar-days" />
+        </button>
         <div
+            v-else
             class="px-2 py-1 rounded-sm border-2 flex items-center gap-2"
             :class="dueDate ? 'bg-amber-200 border-amber-700' : 'bg-gray-300 border-gray-700'"
         >
