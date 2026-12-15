@@ -5,6 +5,8 @@ import { getAllProjectCategories, getProjectCategory } from '@/data/projectCateg
 import { getObjective, getObjectivesByDueDate, getObjectivesCompletedInWeek, getCurrentObjectiveId, startOfWeek, type DueDateObjective, type CategorisedObjective } from '@/data/objectives'
 import { getProject, getToDoListProjectId, getActiveProjectsWithArea, getProjectsForPlanner } from '@/data/projects'
 import { getTask } from '@/data/tasks'
+import type { Event } from '@/types/events'
+import { getEventsFromToday } from '@/data/events'
 
 
 // ── Project Categories ────────────────────────────────────────────────
@@ -33,6 +35,7 @@ type AgendaData = {
     completedLastWeek: CategorisedObjective[]
     currentObjective: Objective | null
     activeProjects: Project[]
+    nextEvents: Event[]
 }
 
 export const agendaController = defineController<AgendaData>(
@@ -40,19 +43,20 @@ export const agendaController = defineController<AgendaData>(
         const thisWeekStart = startOfWeek(new Date())
         // Last Monday: this week's Monday minus 7 days (date arithmetic, DST-safe).
         const lastWeekStart = new Date(thisWeekStart.getFullYear(), thisWeekStart.getMonth(), thisWeekStart.getDate() - 7)
-        const [categories, dueDateObjectives, completedThisWeek, completedLastWeek, currentObjectiveId, activeProjects] = await Promise.all([
+        const [categories, dueDateObjectives, completedThisWeek, completedLastWeek, currentObjectiveId, activeProjects, nextEvents] = await Promise.all([
             getAllProjectCategories(),
             getObjectivesByDueDate(),
             getObjectivesCompletedInWeek(thisWeekStart),
             getObjectivesCompletedInWeek(lastWeekStart),
             getCurrentObjectiveId(),
             getActiveProjectsWithArea(),
+            getEventsFromToday(),
         ])
         // Treat a completed/deleted pointer as "none" so finishing it reverts to
         // the picker without needing to actively clear the pointer.
         const pointed = currentObjectiveId ? await getObjective(currentObjectiveId) : undefined
         const currentObjective = pointed && !pointed.completed_at && !pointed.deleted_at ? pointed : null
-        return { categories, dueDateObjectives, completedThisWeek, completedLastWeek, currentObjective, activeProjects }
+        return { categories, dueDateObjectives, completedThisWeek, completedLastWeek, currentObjective, activeProjects, nextEvents }
     },
 )
 

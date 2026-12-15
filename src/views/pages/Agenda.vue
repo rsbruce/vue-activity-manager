@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { Event } from '@/types/events'
+import EventCard from '../components/planner/EventCard.vue'
 import type { ProjectCategory, Project, Objective } from '@/types/projects'
 import { computed, ref } from 'vue'
 import { refreshCurrent } from '@/router/defineController'
@@ -15,6 +17,7 @@ const props = defineProps<{
     completedLastWeek: CategorisedObjective[]
     currentObjective: Objective | null
     activeProjects: Project[]
+    nextEvents: Event[]
 }>()
 
 const selectedWeek = ref<'this' | 'last'>('this')
@@ -24,23 +27,31 @@ const completedObjectives = computed(() =>
 
 const todayIso = new Date().isoDate()
 
-// Objectives with a due date, grouped by day (the list arrives ordered by
-// date), then by project within each day (themed by the project's category
-// colour, header linking to the project).
+// The agenda by day: each day's upcoming events first, then its due
+// objectives grouped by project (themed by the project's category colour,
+// header linking to the project). A day with only events still gets a heading.
 type CategoryGroup = { key: string; name: string; color_scheme: string | null; objectives: DueDateObjective[] }
 type ProjectGroup = CategoryGroup & { to?: string }
-type DateGroup = { date: string; label: string; relative: string; projects: ProjectGroup[] }
+type DateGroup = { date: string; label: string; relative: string; events: Event[]; projects: ProjectGroup[] }
 
 const objectivesByDueDate = computed(() => {
-    const groups: DateGroup[] = []
+    const byDate = new Map<string, DateGroup>()
+    const dayGroup = (date: string) => {
+        let group = byDate.get(date)
+        if (!group) {
+            const { label, relative } = formatDueDateParts(date)
+            group = { date, label, relative, events: [], projects: [] }
+            byDate.set(date, group)
+        }
+        return group
+    }
+    // nextEvents arrive in start order, so each day's events stay in time order.
+    for (const event of props.nextEvents) {
+        if (event.start_datetime) dayGroup(event.start_datetime.slice(0, 10)).events.push(event)
+    }
     for (const obj of props.dueDateObjectives) {
         if (!obj.due_date) continue
-        let dateGroup = groups[groups.length - 1]
-        if (!dateGroup || dateGroup.date !== obj.due_date) {
-            const { label, relative } = formatDueDateParts(obj.due_date)
-            dateGroup = { date: obj.due_date, label, relative, projects: [] }
-            groups.push(dateGroup)
-        }
+        const dateGroup = dayGroup(obj.due_date)
         const key = obj.project_id ?? ''
         let project = dateGroup.projects.find((p) => p.key === key)
         if (!project) {
@@ -55,7 +66,7 @@ const objectivesByDueDate = computed(() => {
         }
         project.objectives.push(obj)
     }
-    return groups
+    return [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date))
 })
 
 // Objectives completed this week, grouped by project category (themed box each).
@@ -97,6 +108,7 @@ async function onToggleObjective(id: string, nowComplete: boolean) {
                     <span class="text-sm font-normal" :class="{ 'text-red-500': group.date < todayIso }">{{ group.relative }}</span>
                 </h3>
                 <div class="space-y-1 mt-1">
+                    <EventCard v-for="event in group.events" :key="event.id" :event="event" :show-date="false" />
                     <CategoryObjectiveBox
                         v-for="project in group.projects"
                         :key="project.key"
@@ -108,7 +120,7 @@ async function onToggleObjective(id: string, nowComplete: boolean) {
                     />
                 </div>
             </div>
-            <p v-if="!objectivesByDueDate.length">No objectives with a due date.</p>
+            <p v-if="!objectivesByDueDate.length">No upcoming events or objectives with a due date.</p>
         </div>
 
         <div class="space-y-1">

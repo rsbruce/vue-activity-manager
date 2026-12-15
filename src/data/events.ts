@@ -131,6 +131,24 @@ export async function getFutureEvents(number = 0): Promise<Event[]> {
     return events
 }
 
+// Every event from the start of today onwards (including today's earlier ones),
+// themed like getFutureEvents, with no limit. For the Agenda.
+export async function getEventsFromToday(): Promise<Event[]> {
+    const startOfToday = `${new Date().isoDate()}T00:00`
+
+    const events = await query<Event>(
+        `SELECT events.*, pc.color_scheme AS color_scheme
+        FROM events
+        LEFT JOIN projects p ON p.id = events.project_id AND p.deleted_at IS NULL
+        LEFT JOIN project_categories pc ON pc.id = p.project_category_id AND pc.deleted_at IS NULL
+        WHERE events.deleted_at IS NULL AND events.start_datetime >= ?
+        ORDER BY events.start_datetime`,
+        [startOfToday]
+    )
+    await attachPeople(events)
+    return events
+}
+
 export async function getEventWithPeople(id: string): Promise<Event | undefined> {
     const rows = await query<Event>(
         'SELECT * FROM events WHERE id = ? AND deleted_at IS NULL',
