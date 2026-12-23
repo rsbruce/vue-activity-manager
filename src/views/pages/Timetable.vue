@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import { ref, watch, onMounted, onUnmounted } from 'vue'
 import type {
-    TimetableData, CalendarData, HabitTable, TimetableEvent,
+    TimetableData, CalendarData, TimetableEvent,
     TimetableModalInitial, TimetableProjectCategories,
 } from '@/types/events'
 import type { Person } from '@/types/people'
@@ -18,7 +18,6 @@ import TimesheetExportModal from '../components/timetable/TimesheetExportModal.v
 const props = defineProps<{
     timetable: TimetableData
     calendar: CalendarData
-    habitTable: HabitTable
     eventsArr: Record<string, TimetableEvent>
     summaryTable: Record<string, Record<string, Record<string, number>>>
     summaryColorSchemes: Record<string, string>
@@ -36,7 +35,6 @@ const exportModalOpen = ref(false)
 const localDisplayStart = ref(new Date(props.displayStart))
 const timetable = ref<TimetableData>(props.timetable)
 const calendar = ref<CalendarData>(props.calendar)
-const habitTable = ref<HabitTable>(props.habitTable)
 const eventsArr = ref<Record<string, TimetableEvent>>(props.eventsArr)
 const summaryTable = ref(props.summaryTable)
 const summaryColorSchemes = ref(props.summaryColorSchemes)
@@ -44,7 +42,6 @@ const summaryColorSchemes = ref(props.summaryColorSchemes)
 // Resync if the controller reloads (e.g. on route re-entry).
 watch(() => props.timetable, v => { timetable.value = v })
 watch(() => props.calendar, v => { calendar.value = v })
-watch(() => props.habitTable, v => { habitTable.value = v })
 watch(() => props.eventsArr, v => { eventsArr.value = v })
 watch(() => props.summaryTable, v => { summaryTable.value = v })
 watch(() => props.summaryColorSchemes, v => { summaryColorSchemes.value = v })
@@ -67,7 +64,6 @@ async function loadWindow() {
     const win = await getTimetableWindow(start.addDays(-7).isoDate(), start.addDays(35).isoDate())
     timetable.value = win.timetable
     calendar.value = win.calendar
-    habitTable.value = win.habitTable
     eventsArr.value = win.eventsArr
 }
 
@@ -176,7 +172,6 @@ onUnmounted(() => clearInterval(timer))
             v-show="view === 'timetable'"
             :timetable="timetable"
             :calendar="calendar"
-            :habit-table="habitTable"
             :display-start="localDisplayStart"
             :present-moment="presentMoment"
             @open-modal="openModal"

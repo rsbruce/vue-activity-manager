@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Person } from '@/types/people'
+import { birthdayFromColumns, formatBirthday } from '@/utils/birthday'
 
-defineProps({
+const props = defineProps({
     person: {
         type: Object as () => Person,
         required: true,
     },
 })
+
+const birthday = computed(() => birthdayFromColumns(props.person))
 
 const formatDate = (dateStr: string | null) => {
     if (!dateStr) return 'Unknown'
@@ -23,8 +27,8 @@ const formatDate = (dateStr: string | null) => {
 
         <h2 class="text-2xl">{{ person.firstname }} {{ person.lastname || '' }}</h2>
 
-        <div v-if="person.dob">
-            <p class="text-sm text-gray-400">Born: {{ formatDate(person.dob) }}</p>
+        <div v-if="birthday">
+            <p class="text-sm text-gray-400">Birthday: {{ formatBirthday(birthday) }}</p>
         </div>
 
         <h3 class="text-lg font-semibold">Events</h3>

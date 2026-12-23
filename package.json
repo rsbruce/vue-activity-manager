@@ -30,6 +30,7 @@
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.3.0",
     "@toast-ui/editor": "^3.2.2",
+    "activity-manager-schemas": "^0.2.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.8",
     "single-player-sync": "^0.2.1",

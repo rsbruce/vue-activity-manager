@@ -55,13 +55,10 @@ const objectivesByDueDate = computed(() => {
         const key = obj.project_id ?? ''
         let project = dateGroup.projects.find((p) => p.key === key)
         if (!project) {
-            project = {
-                key,
-                name: obj.project_name ?? '',
-                color_scheme: obj.color_scheme,
-                to: obj.project_id ? `/projects/${obj.project_id}` : undefined,
-                objectives: [],
-            }
+            // No project = on the to-do list: grey, like the list on the home page.
+            project = obj.project_id
+                ? { key, name: obj.project_name ?? '', color_scheme: obj.color_scheme, to: `/projects/${obj.project_id}`, objectives: [] }
+                : { key, name: 'To-do list', color_scheme: 'gray', to: '/', objectives: [] }
             dateGroup.projects.push(project)
         }
         project.objectives.push(obj)
@@ -76,8 +73,9 @@ const completedByCategory = computed(() => {
         const key = obj.project_category_id ?? ''
         let category = groups.find((c) => c.key === key)
         if (!category) {
-            const name = props.categories.find((pc) => pc.id === obj.project_category_id)?.name ?? ''
-            category = { key, name, color_scheme: obj.color_scheme, objectives: [] }
+            // No category: a to-do objective (no project), shown grey.
+            const name = props.categories.find((pc) => pc.id === obj.project_category_id)?.name ?? (obj.project_id ? '' : 'To-do list')
+            category = { key, name, color_scheme: obj.color_scheme ?? 'gray', objectives: [] }
             groups.push(category)
         }
         category.objectives.push(obj)

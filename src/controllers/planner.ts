@@ -1,44 +1,27 @@
 import { defineController } from '@/router/defineController'
-import type { ProjectCategory, Project } from '@/types/projects'
-import { getAllProjectCategories } from '@/data/projectCategories'
-import {
-    getToDoListProject,
-    getToDoListProjectId,
-} from '@/data/projects'
-import { getObjectivesByDueDate, type DueDateObjective } from '@/data/objectives'
+import type { Objective, Project } from '@/types/projects'
+import { getActiveProjectsWithArea, getToDoListObjectives } from '@/data/projects'
 import type { Event } from '@/types/events'
 import { getFutureEvents } from '@/data/events'
 import type { Reminder } from '@/types/reminders'
 import { getVisibleReminders } from '@/data/reminders'
 
 type PlannerData = {
-    projectCategories: ProjectCategory[]
-    toDoList: Project | null
-    toDoListId: string | null
+    // Objectives with no project: incomplete, or completed today.
+    toDoObjectives: Objective[]
+    // Where a to-do objective can be assigned.
+    activeProjects: Project[]
     nextEvents: Event[]
     reminders: Reminder[]
 }
 
 export const plannerController = defineController<PlannerData>(async () => {
-    const toDoListId = await getToDoListProjectId()
-
-    const [
-        projectCategories,
-        toDoList,
-        nextEvents,
-        reminders
-    ] = await Promise.all([
-        getAllProjectCategories(),
-        toDoListId ? getToDoListProject(toDoListId) : Promise.resolve(undefined),
+    const [toDoObjectives, activeProjects, nextEvents, reminders] = await Promise.all([
+        getToDoListObjectives(),
+        getActiveProjectsWithArea(),
         getFutureEvents(10),
-        getVisibleReminders()
+        getVisibleReminders(),
     ])
 
-    return {
-        projectCategories,
-        toDoList: toDoList ?? null,
-        toDoListId,
-        nextEvents,
-        reminders
-    }
+    return { toDoObjectives, activeProjects, nextEvents, reminders }
 })

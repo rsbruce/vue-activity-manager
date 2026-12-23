@@ -55,6 +55,11 @@ const toggle = () => {
         <span v-else-if="childLabel && (totalTasks ?? 0) > 0" class="flex-1 text-right text-sm whitespace-nowrap text-gray-500">
             {{ (totalTasks ?? 0) - (incompleteTasks ?? 0) }}/{{ totalTasks }} {{ childLabel }}
         </span>
-        <RowChevron />
+        <!-- Extra row controls (e.g. assign to project) sit at the right edge with
+             the chevron, above the stretched link. -->
+        <div class="ml-auto flex-none flex items-center">
+            <slot name="actions" />
+            <RowChevron />
+        </div>
     </div>
 </template>

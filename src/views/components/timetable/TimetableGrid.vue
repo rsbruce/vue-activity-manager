@@ -1,12 +1,11 @@
 <script lang="ts" setup>
 import { computed } from 'vue'
-import type { TimetableData, CalendarData, HabitTable, TimetableCell } from '@/types/events'
+import type { TimetableData, CalendarData, TimetableCell } from '@/types/events'
 import DayColumn from './DayColumn.vue'
 
 const props = defineProps<{
     timetable: TimetableData
     calendar: CalendarData
-    habitTable: HabitTable
     displayStart: Date  // always at 5AM — slot 0 = 5AM, slot 19 = midnight, slot 23 = 4AM
     presentMoment: Date
 }>()
@@ -59,7 +58,6 @@ function onOpenModalForItem(eventId: string, startHour: Date, cell: TimetableCel
                     :day="day"
                     :slots="slots"
                     :timetable="timetable"
-                    :habit-table="habitTable"
                     :present-moment="presentMoment"
                     @open-modal="onOpenModal"
                     @open-modal-for-item="onOpenModalForItem"
@@ -74,7 +72,6 @@ function onOpenModalForItem(eventId: string, startHour: Date, cell: TimetableCel
                 :day="day"
                 :slots="slots"
                 :timetable="timetable"
-                :habit-table="habitTable"
                 :present-moment="presentMoment"
                 :rounded-left="j === 0"
                 :rounded-right="j === 6"

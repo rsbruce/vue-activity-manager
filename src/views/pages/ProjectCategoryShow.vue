@@ -3,7 +3,6 @@ import type { Objective, Project, ProjectCategory } from '@/types/projects'
 import { computed, reactive, ref } from 'vue'
 import { refreshCurrent } from '@/router/defineController'
 import { reorderProjects, createProject } from '@/data/projects'
-import { createObjective, completeObjective, uncompleteObjective } from '@/data/objectives'
 import ReorderingModal from '../components/projects/ReorderingModal.vue'
 import ShowPageHeader from '../components/projects/ShowPageHeader.vue'
 import RowChevron from '../components/RowChevron.vue'
@@ -12,21 +11,14 @@ const props = defineProps<{ category: ProjectCategory }>()
 
 const projects = computed(() => props.category.projects ?? [])
 
-const generalProject = computed(() =>
-    projects.value.find((p) => p.id === props.category.general_project_id) ?? null,
-)
-const nonGeneralProjects = computed(() =>
-    projects.value.filter((p) => p.id !== props.category.general_project_id),
-)
-
 const activeProjects = computed(() =>
-    nonGeneralProjects.value.filter((p) => p.status === 'active').sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    projects.value.filter((p) => p.status === 'active').sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
 )
 const upcomingProjects = computed(() =>
-    nonGeneralProjects.value.filter((p) => p.status === 'upcoming').sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+    projects.value.filter((p) => p.status === 'upcoming').sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
 )
 const completedProjects = computed(() =>
-    nonGeneralProjects.value.filter((p) => p.status === 'complete').sort((a, b) => (b.completed_at! > a.completed_at! ? 1 : -1)),
+    projects.value.filter((p) => p.status === 'complete').sort((a, b) => (b.completed_at! > a.completed_at! ? 1 : -1)),
 )
 
 const PAGE_SIZE = 10
@@ -50,33 +42,6 @@ const reorder = async (items: { id: string; order: number | null }[]) => {
     await refreshCurrent()
 }
 
-// completed_at is a Unix epoch (seconds); compare against epoch thresholds.
-const todayStartUnix = Math.floor(new Date().setHours(0, 0, 0, 0) / 1000)
-const sevenDaysAgoUnix = todayStartUnix - 7 * 24 * 60 * 60
-
-const generalIncomplete = computed(() =>
-    (generalProject.value?.objectives ?? []).filter((o) => !o.completed_at).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
-)
-const generalCompletedToday = computed(() =>
-    (generalProject.value?.objectives ?? []).filter((o) => o.completed_at && o.completed_at >= todayStartUnix),
-)
-const generalCompletedLast7 = computed(() =>
-    (generalProject.value?.objectives ?? []).filter((o) => o.completed_at && o.completed_at >= sevenDaysAgoUnix).length,
-)
-
-const toggleComplete = async (objectiveId: string, isComplete: boolean) => {
-    await (isComplete ? uncompleteObjective(objectiveId) : completeObjective(objectiveId))
-    await refreshCurrent()
-}
-
-const objectiveForm = reactive({ name: '' })
-const addObjective = async () => {
-    if (!objectiveForm.name.trim() || !generalProject.value) return
-    await createObjective({ name: objectiveForm.name.trim(), project_id: generalProject.value.id })
-    objectiveForm.name = ''
-    await refreshCurrent()
-}
-
 const projectForm = reactive({ name: '', status: 'active' })
 const addProject = async () => {
     if (!projectForm.name.trim()) return
@@ -84,7 +49,6 @@ const addProject = async () => {
         name: projectForm.name.trim(),
         status: projectForm.status,
         project_category_id: props.category.id,
-        set_as_to_do_list: false,
     })
     projectForm.name = ''
     await refreshCurrent()
@@ -144,38 +108,8 @@ const incompleteObjectiveCount = (project: Project) =>
                 </div>
             </div>
 
-            <!-- Right: general project + upcoming + completed -->
+            <!-- Right: upcoming + completed -->
             <div>
-                <div v-if="generalProject" class="bg-main rounded-md p-2 mb-2">
-                    <div class="mb-2">
-                        <h2 class="text-xl font-semibold">{{ generalProject.name }}</h2>
-                        <p>
-                            <strong class="text-lg">{{ generalCompletedLast7 }}</strong>
-                            {{ generalCompletedLast7 === 1 ? 'task' : 'tasks' }} completed in the last 7 days
-                        </p>
-                    </div>
-                    <div>
-                        <div v-for="objective in generalIncomplete" :key="objective.id" class="flex items-center gap-2 mb-1 relative">
-                            <button @click="toggleComplete(objective.id, false)" class="w-5 h-5 rounded border border-dark bg-light flex-shrink-0 cursor-pointer relative z-10"></button>
-                            <RouterLink :to="`/objectives/${objective.id}`" class="font-semibold after:absolute after:inset-0">{{ objective.name }}</RouterLink>
-                            <RowChevron />
-                        </div>
-                    </div>
-                    <div v-if="generalCompletedToday.length">
-                        <h3 class="text-xl mt-2 font-semibold">Completed today</h3>
-                        <div v-for="objective in generalCompletedToday" :key="objective.id" class="flex items-center gap-2 mb-1 relative">
-                            <button @click="toggleComplete(objective.id, true)" class="w-5 h-5 rounded border border-dark bg-intense flex-shrink-0 cursor-pointer relative z-10"></button>
-                            <RouterLink :to="`/objectives/${objective.id}`" class="font-semibold line-through after:absolute after:inset-0">{{ objective.name }}</RouterLink>
-                            <RowChevron />
-                        </div>
-                    </div>
-                    <h3 class="text-xl mt-2 font-semibold">New</h3>
-                    <form @submit.prevent="addObjective" class="flex gap-1">
-                        <input type="text" class="p-0.5 border border-black rounded-md flex-grow bg-white text-black" v-model="objectiveForm.name" />
-                        <button type="submit" class="text-white bg-dark px-2 rounded-md cursor-pointer">Add</button>
-                    </form>
-                </div>
-
                 <div class="space-y-2">
                     <div class="bg-light rounded-md p-2 h-fit space-y-2">
                         <div class="flex justify-between items-center">

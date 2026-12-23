@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import type { Objective } from '@/types/projects'
+import type { Objective, Project } from '@/types/projects'
 import { refreshCurrent } from '@/router/defineController'
 import { completeObjective, uncompleteObjective, setCurrentObjective, upgradeObjectiveToProject, patchObjective, setObjectiveCompletedAt } from '@/data/objectives'
 import { softDelete, restore } from '@/data/utils'
@@ -15,11 +15,13 @@ import MovePicker from '../components/projects/MovePicker.vue'
 import DeleteRestoreButton from '../components/DeleteRestoreButton.vue'
 import { formatDueDate } from '@/utils/dueDate'
 
-const props = defineProps<{ objective: Objective; isCurrent: boolean }>()
+const props = defineProps<{ objective: Objective; isCurrent: boolean; activeProjects: Project[] }>()
 
 const crumbs = computed(() => {
     const project = props.objective.project
     const area = project?.project_area
+    // No project means the objective is on the to-do list (the home page).
+    if (!props.objective.project_id) return [{ label: 'To-do list', to: '/' }]
     return [
         ...(area ? [{ label: area.name, to: `/project-categories/${area.id}` }] : []),
         ...(project ? [{ label: project.name, to: `/projects/${project.id}` }] : []),
@@ -52,7 +54,7 @@ const setCompletedAt = async (seconds: number) => {
 }
 const trash = async () => {
     await softDelete(props.objective.id, 'objectives')
-    await router.push(props.objective.project_id ? `/projects/${props.objective.project_id}` : '/project-categories')
+    await router.push(props.objective.project_id ? `/projects/${props.objective.project_id}` : '/')
 }
 const restoreObjective = async () => {
     await restore(props.objective.id, 'objectives')
@@ -129,6 +131,14 @@ const onReorder = async (items: { id: string; order: number | null }[]) => {
                 label="Move to project"
                 :options="objective.project.project_area.projects"
                 :current-id="objective.project_id"
+                @move="(project_id) => patch({ project_id })"
+            />
+            <!-- A to-do objective can be assigned to any active project. -->
+            <MovePicker
+                v-else-if="!objective.project_id && activeProjects.length"
+                label="Assign to project"
+                :options="activeProjects.map((p) => ({ id: p.id, name: p.area_name ? `${p.area_name} / ${p.name}` : p.name }))"
+                :current-id="null"
                 @move="(project_id) => patch({ project_id })"
             />
             <DeleteRestoreButton class="ml-auto" variant="pill" :deleted-at="objective.deleted_at" @trash="trash" @restore="restoreObjective" />

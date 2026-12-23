@@ -108,7 +108,8 @@ export async function getObjectivesCompletedInWeek(weekStart: Date): Promise<Cat
     )
 }
 
-export async function createObjective(input: { name: string; description?: string | null; project_id: string; due_date?: string | null }): Promise<void> {
+// project_id null puts the objective on the to-do list.
+export async function createObjective(input: { name: string; description?: string | null; project_id: string | null; due_date?: string | null }): Promise<void> {
     await exec(
         'INSERT INTO objectives (name, description, project_id, due_date) VALUES (?, ?, ?, ?)',
         [input.name, input.description ?? null, input.project_id, input.due_date ?? null],
@@ -200,6 +201,6 @@ export async function upgradeObjectiveToProject(objective: Objective): Promise<s
 }
 
 // In-place edits from the show page: only the given fields change.
-export async function patchObjective(id: string, fields: { name?: string; description?: string | null; due_date?: string | null; project_id?: string }): Promise<void> {
+export async function patchObjective(id: string, fields: { name?: string; description?: string | null; due_date?: string | null; project_id?: string | null }): Promise<void> {
     await update('objectives', ['name', 'description', 'due_date', 'project_id'], id, fields)
 }

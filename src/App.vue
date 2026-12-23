@@ -26,7 +26,6 @@ const NAV_LINKS = [
   { to: '/agenda', label: 'Agenda', icon: 'list-check', match: ['/agenda'] },
   { to: '/project-categories', label: 'Projects', icon: 'diagram-project', match: ['/project-categories', '/projects', '/objectives', '/tasks'] },
   { to: '/calendar', label: 'Calendar', icon: 'calendar-week', match: ['/calendar'] },
-  { to: '/activities/tracking', label: 'Habits', icon: 'repeat', match: ['/activities', '/activity-types'] },
   { to: '/events', label: 'Events', icon: 'calendar-check', match: ['/events'] },
   { to: '/people', label: 'People', icon: 'address-book', match: ['/people'] },
   { to: '/sync-settings', label: 'Sync', icon: 'rotate', match: ['/sync-settings'] },
@@ -250,7 +249,7 @@ onBeforeUnmount(() => {
   <DemoModal
     :open="showSeedModal"
     title="Load demo data?"
-    message="This looks like a fresh install. Want to fill the app with a sample of projects, objectives, tasks, events, habits, reminders and people so you can explore every screen? It stays on this device and you can wipe it any time."
+    message="This looks like a fresh install. Want to fill the app with a sample of projects, objectives, tasks, events, reminders, people and journal entries so you can explore every screen? It stays on this device and you can wipe it any time."
     confirm-label="Load demo data"
     cancel-label="Start empty"
     :busy="seeding"

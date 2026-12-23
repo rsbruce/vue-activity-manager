@@ -1,13 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { updateActiveRoute } from '@/router/defineController'
 import { eventsIndexController, eventShowController, editEventController } from '@/controllers/eventsController.ts'
-import {
-  activitiesIndexController,
-  activityTrackingController,
-  activityTypesController,
-  editActivityController,
-  editActivityTypeController,
-} from '@/controllers/activities.ts'
 import { ready } from '@/composables/useSyncEngine'
 import { peopleIndexController, personShowController, personEditController } from '@/controllers/peopleController.ts'
 import {
@@ -177,41 +170,6 @@ const router = createRouter({
       component: () => import('../views/pages/EditEvent.vue'),
       beforeEnter: editEventController.beforeEnter,
       props: editEventController.props
-    },
-    {
-      path: '/activities/index',
-      name: 'Edit Activities',
-      component: () => import('../views/pages/ActivitiesEdit.vue'),
-      beforeEnter: activitiesIndexController.beforeEnter,
-      props: activitiesIndexController.props
-    },
-    {
-      path: '/activities/tracking',
-      name: 'Activity Tracking',
-      component: () => import('../views/pages/ActivityTracking.vue'),
-      beforeEnter: activityTrackingController.beforeEnter,
-      props: activityTrackingController.props
-    },
-    {
-      path: '/activities/types',
-      name: 'Activity Types',
-      component: () => import('../views/pages/ActivityTypes.vue'),
-      beforeEnter: activityTypesController.beforeEnter,
-      props: activityTypesController.props
-    },
-    {
-      path: '/activities/:id/edit',
-      name: 'Edit Activity',
-      component: () => import('../views/pages/EditActivity.vue'),
-      beforeEnter: editActivityController.beforeEnter,
-      props: editActivityController.props
-    },
-    {
-      path: '/activity-types/:id/edit',
-      name: 'Edit Activity Type',
-      component: () => import('../views/pages/EditActivityType.vue'),
-      beforeEnter: editActivityTypeController.beforeEnter,
-      props: editActivityTypeController.props
     },
   ],
 })

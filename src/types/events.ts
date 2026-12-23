@@ -36,8 +36,6 @@ export type CalendarEntry = TimetableCell & {
 export type TimetableData = Record<string, Record<number, Record<string, TimetableCell>>>
 // date -> eventId -> entry
 export type CalendarData = Record<string, Record<string, CalendarEntry>>
-// date -> 'positive' | 'negative' -> count
-export type HabitTable = Record<string, Record<string, number>>
 
 // eventId -> minimal event for navigation / attendee lookup
 export type TimetableEvent = {

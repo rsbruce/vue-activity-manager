@@ -3,7 +3,7 @@ import { defineController } from '@/router/defineController'
 import type { ProjectCategory, Project, Objective, Task } from '@/types/projects'
 import { getAllProjectCategories, getProjectCategory } from '@/data/projectCategories'
 import { getObjective, getObjectivesByDueDate, getObjectivesCompletedInWeek, getCurrentObjectiveId, startOfWeek, type DueDateObjective, type CategorisedObjective } from '@/data/objectives'
-import { getProject, getToDoListProjectId, getActiveProjectsWithArea, getProjectsForPlanner } from '@/data/projects'
+import { getProject, getActiveProjectsWithArea, getProjectsForPlanner } from '@/data/projects'
 import { getTask } from '@/data/tasks'
 import type { Event } from '@/types/events'
 import { getEventsFromToday } from '@/data/events'
@@ -13,17 +13,15 @@ import { getEventsFromToday } from '@/data/events'
 type CategoriesIndexData = {
     categories: ProjectCategory[]
     projects: Project[]
-    toDoListProjectId: string | null
 }
 
 export const categoriesIndexController = defineController<CategoriesIndexData>(
     async (): Promise<CategoriesIndexData> => {
-        const [categories, projects, toDoListProjectId] = await Promise.all([
+        const [categories, projects] = await Promise.all([
             getAllProjectCategories(),
             getProjectsForPlanner(null),
-            getToDoListProjectId(),
         ])
-        return { categories, projects, toDoListProjectId }
+        return { categories, projects }
     },
 )
 
@@ -87,11 +85,12 @@ export const projectShowController = defineController<{ project: Project | undef
 )
 
 // ── Objectives ────────────────────────────────────────────────────────
-export const objectiveShowController = defineController<{ objective: Objective | undefined; isCurrent: boolean }>(
+// Active projects are where a to-do objective (no project) can be assigned.
+export const objectiveShowController = defineController<{ objective: Objective | undefined; isCurrent: boolean; activeProjects: Project[] }>(
     async (route: RouteLocationNormalized) => {
         const id = route.params.id as string
-        const [objective, currentId] = await Promise.all([getObjective(id), getCurrentObjectiveId()])
-        return { objective, isCurrent: currentId === id }
+        const [objective, currentId, activeProjects] = await Promise.all([getObjective(id), getCurrentObjectiveId(), getActiveProjectsWithArea()])
+        return { objective, isCurrent: currentId === id, activeProjects }
     },
 )
 

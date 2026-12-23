@@ -1,11 +1,10 @@
 <script lang="ts" setup>
-import type { TimetableData, HabitTable, TimetableCell } from '@/types/events'
+import type { TimetableData, TimetableCell } from '@/types/events'
 
 const props = defineProps<{
     day: Date            // this column's day, at 5AM (slot 0)
     slots: number[]      // 0..23, slot k = day + k hours
     timetable: TimetableData
-    habitTable: HabitTable
     presentMoment: Date
     roundedLeft?: boolean
     roundedRight?: boolean
@@ -25,14 +24,6 @@ function eventsForCell(slot: number): [string, TimetableCell][] {
     const cell = props.timetable[dt.isoDate()]?.[dt.getHours()]
     if (!cell) return []
     return Object.entries(cell)
-}
-
-function habitClass(type: 'positive' | 'negative'): string {
-    const count = props.habitTable[props.day.isoDate()]?.[type] ?? 0
-    if (type === 'positive') {
-        return count > 3 ? 'bg-emerald-700' : count > 2 ? 'bg-emerald-600' : count > 1 ? 'bg-emerald-400' : count > 0 ? 'bg-emerald-200' : ''
-    }
-    return count > 3 ? 'bg-rose-700' : count > 2 ? 'bg-rose-600' : count > 1 ? 'bg-rose-400' : count > 0 ? 'bg-rose-200' : ''
 }
 
 function isCurrentHour(slot: number): boolean {
@@ -65,10 +56,6 @@ function itemTimeRange(cell: TimetableCell, slot: number): string {
             <div>{{ day.toLocaleDateString('en-GB', { weekday: 'long' }) }}</div>
             <div>{{ day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) }}</div>
         </div>
-
-        <!-- Habit bars -->
-        <div class="h-2 text-black text-center text-sm mx-auto" :class="habitClass('positive')"></div>
-        <div class="h-2 text-black text-center text-sm mx-auto" :class="habitClass('negative')"></div>
 
         <!-- Slot cells (5AM → 4AM) -->
         <div

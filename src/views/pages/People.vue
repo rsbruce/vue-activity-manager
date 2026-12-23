@@ -5,6 +5,8 @@ import type { Person } from '@/types/people';
 import { computed, ref, reactive, watch } from 'vue';
 import { useDebouncedRef } from '@/composables/useDebouncedRef';
 import SearchBar from '../components/SearchBar.vue';
+import BirthdayFields from '../components/BirthdayFields.vue';
+import { birthdayToColumns, emptyBirthdayInput } from '@/utils/birthday';
 
 const props = defineProps({
     people: {
@@ -16,29 +18,28 @@ const props = defineProps({
 const form = reactive({
     firstname: '',
     lastname: '',
-    dob: '',
+    birthday: emptyBirthdayInput(),
 })
+const birthdayError = ref('')
 
 const submit = async () => {
-    const payload : {
-        firstname: string,
-        lastname: string,
-        dob?: Date
-    } = {
+    const birthday = birthdayToColumns(form.birthday)
+    if ('error' in birthday) {
+        birthdayError.value = birthday.error
+        return
+    }
+    birthdayError.value = ''
+
+    await createPerson({
         firstname: form.firstname,
         lastname: form.lastname,
-    }
-
-    if (form.dob.length) {
-        payload.dob = new Date(form.dob)
-    }
-
-    await createPerson(payload)
+        ...birthday.columns,
+    })
     refreshCurrent()
 
     form.firstname = ''
     form.lastname = ''
-    form.dob = ''
+    form.birthday = emptyBirthdayInput()
 }
 
 const PAGE_SIZE = 10
@@ -169,10 +170,8 @@ const pagedPeople = computed(() => {
                     <div>Last Name</div>
                     <input class="bg-white border border-black rounded-md w-full" type="text" v-model="form.lastname" />
                 </label>
-                <label>
-                    <div>Date of Birth</div>
-                    <input class="bg-white border border-black rounded-md w-full" type="date" v-model="form.dob" />
-                </label>
+                <BirthdayFields v-model="form.birthday" id-prefix="new-person-birthday" />
+                <p v-if="birthdayError" role="alert" class="text-sm text-red-700">{{ birthdayError }}</p>
                 <button type="submit" class="bg-sky-500 text-white rounded-md border-2 border-black cursor-pointer">Create</button>
             </form>
         </div>

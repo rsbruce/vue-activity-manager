@@ -3,7 +3,7 @@ import type { Event } from '@/types/events'
 import type { Person } from '@/types/people'
 import { update } from './utils'
 
-const columns = ['firstname', 'lastname', 'dob']
+const columns = ['firstname', 'lastname', 'dob_day', 'dob_month', 'dob_year']
 
 export async function getAllPeople(): Promise<Person[]>
 {
@@ -63,12 +63,13 @@ export async function getAllPeople(): Promise<Person[]>
 }
 
 export async function createPerson(input: {
-    firstname: string, lastname: string, dob?: Date
+    firstname: string, lastname: string,
+    dob_day: string | null, dob_month: string | null, dob_year: string | null
 }): Promise<Event | undefined>
 {
     const rows = await insert<Event>(
-        'INSERT INTO people (firstname, lastname, dob) VALUES (?, ?, ?) RETURNING *',
-        [input.firstname, input.lastname, input.dob?.isoDate()]
+        'INSERT INTO people (firstname, lastname, dob_day, dob_month, dob_year) VALUES (?, ?, ?, ?, ?) RETURNING *',
+        [input.firstname, input.lastname, input.dob_day, input.dob_month, input.dob_year]
     )
 
     const person = rows[0];
@@ -104,10 +105,6 @@ export async function getPerson(id: string): Promise<Person | undefined> {
             ORDER BY people_groups.name
         `, [id]
     )
-
-    if (person.dob) {
-        person.dob = (new Date(person.dob)).isoDate()
-    }
 
     return person
 }

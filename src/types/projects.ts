@@ -7,7 +7,6 @@ export type ProjectCategory = {
     order: number | null
     deleted_at: string | null
     projects?: Project[]
-    general_project_id?: string | null
     // populated on the index
     project_count?: number
 }

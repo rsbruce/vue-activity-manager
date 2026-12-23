@@ -129,7 +129,6 @@ export async function createProject(input: {
     description?: string | null
     status: string
     project_category_id: string
-    set_as_to_do_list?: boolean
 }): Promise<Project | undefined> {
     const fields = statusToFields(input.status)
     const rows = await insert<Project>(
@@ -137,11 +136,7 @@ export async function createProject(input: {
             VALUES (?, ?, ?, ?, ?) RETURNING *`,
         [input.name, input.description ?? null, fields.active, fields.completed_at, input.project_category_id],
     )
-    const project = rows[0]
-    if (project && input.set_as_to_do_list) {
-        await setToDoListProject(project.id)
-    }
-    return project
+    return rows[0]
 }
 
 export async function updateProject(id: string, input: {
@@ -149,7 +144,6 @@ export async function updateProject(id: string, input: {
     description?: string | null
     status: string
     project_category_id: string
-    set_as_to_do_list?: boolean
 }): Promise<void> {
     await update('projects', ['name', 'description', 'active', 'completed_at', 'project_category_id'], id, {
         name: input.name,
@@ -157,9 +151,6 @@ export async function updateProject(id: string, input: {
         project_category_id: input.project_category_id,
         ...statusToFields(input.status),
     })
-    if (input.set_as_to_do_list) {
-        await setToDoListProject(id)
-    }
 }
 
 export async function updateProjectStatus(id: string, status: ProjectStatus | string): Promise<void> {
@@ -168,35 +159,6 @@ export async function updateProjectStatus(id: string, status: ProjectStatus | st
 
 export async function reorderProjects(items: { id: string; order: number | null }[]): Promise<void> {
     await reorder('projects', items)
-}
-
-// to_do_list_project is a logical singleton, but sync history has left extra,
-// soft-deleted rows. The old `LIMIT 1` (no deleted_at filter, no ORDER BY) could
-// return a soft-deleted NULL row, and which row it returned varied per device by
-// physical row order. Read the latest LIVE row's value instead.
-export async function getToDoListProjectId(): Promise<string | null> {
-    const rows = await query<{ to_do_list_project_id: string | null }>(
-        `SELECT to_do_list_project_id FROM to_do_list_project
-         WHERE deleted_at IS NULL
-         ORDER BY updated_at DESC LIMIT 1`,
-    )
-    return rows[0]?.to_do_list_project_id ?? null
-}
-
-export async function setToDoListProject(projectId: string): Promise<void> {
-    const rows = await query<{ id: string }>('SELECT id FROM to_do_list_project WHERE deleted_at IS NULL LIMIT 1')
-    if (rows[0]) {
-        // Update every live row so the read above can't land on a stale one.
-        await exec('UPDATE to_do_list_project SET to_do_list_project_id = ? WHERE deleted_at IS NULL', [projectId])
-    } else {
-        await exec('INSERT INTO to_do_list_project (to_do_list_project_id) VALUES (?)', [projectId])
-    }
-}
-
-export async function clearToDoListProject(): Promise<void> {
-    // Only touch live rows — leave the soft-deleted ones alone (updating them
-    // would needlessly bump updated_at and re-sync them).
-    await exec('UPDATE to_do_list_project SET to_do_list_project_id = NULL WHERE deleted_at IS NULL')
 }
 
 /** All non-deleted projects in non-deleted categories (optionally excluding one),
@@ -216,23 +178,16 @@ export async function getProjectsForPlanner(excludeId: string | null): Promise<P
     return projects
 }
 
-/** The to-do-list project with objectives that are incomplete or completed today
- * (each with their tasks). */
-export async function getToDoListProject(id: string): Promise<Project | undefined> {
-    const rows = await query<Project>(
-        `SELECT *, ${STATUS_SQL} as status FROM projects WHERE id = ? AND deleted_at IS NULL`,
-        [id],
-    )
-    const project = rows[0]
-    if (!project) return undefined
-
+/** The to-do list: objectives with no project that are incomplete or completed
+ * today, each with their tasks. */
+export async function getToDoListObjectives(): Promise<Objective[]> {
     const todayStartUnix = Math.floor(new Date().setHours(0, 0, 0, 0) / 1000)
     const objectives = await query<Objective>(
         `SELECT * FROM objectives
-        WHERE project_id = ? AND deleted_at IS NULL
+        WHERE project_id IS NULL AND deleted_at IS NULL
             AND (completed_at IS NULL OR completed_at > ?)
-        ORDER BY "order"`,
-        [id, todayStartUnix],
+        ORDER BY "order", created_at`,
+        [todayStartUnix],
     )
 
     const objIds = objectives.map((o) => o.id)
@@ -253,8 +208,7 @@ export async function getToDoListProject(id: string): Promise<Project | undefine
         o.tasks = tasksByObjective.get(o.id) ?? []
         o.has_description = hasDescription(o.description)
     }
-    project.objectives = objectives
-    return project
+    return objectives
 }
 
 // In-place edits from the show page: only the given fields change.

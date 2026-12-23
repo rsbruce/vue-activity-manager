@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import type { Objective, Project, ProjectCategory } from '@/types/projects'
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { refreshCurrent } from '@/router/defineController'
 import { createProjectCategory, reorderProjectCategories } from '@/data/projectCategories'
-import { setToDoListProject, clearToDoListProject } from '@/data/projects'
 import ReorderingModal from '../components/projects/ReorderingModal.vue'
 import DueDateButton from '../components/projects/DueDateButton.vue'
 import { patchObjective } from '@/data/objectives'
@@ -12,29 +11,10 @@ import FormModal from '../components/FormModal.vue'
 const props = defineProps<{
     categories: ProjectCategory[]
     projects: Project[]
-    toDoListProjectId: string | null
 }>()
 
-// The two forms live in modals opened from the CTAs at the top.
+// The new-category form lives in a modal opened from the CTA at the top.
 const newCategoryOpen = ref(false)
-const toDoOpen = ref(false)
-
-// Selecting a project immediately persists it as the to-do list project;
-// selecting "None" clears it.
-const selectedToDoProject = ref(props.toDoListProjectId ?? '')
-// Show the current choice on open, in case a sync changed it meanwhile.
-watch(toDoOpen, (isOpen) => {
-    if (isOpen) selectedToDoProject.value = props.toDoListProjectId ?? ''
-})
-const setToDoProject = async () => {
-    if (selectedToDoProject.value) {
-        await setToDoListProject(selectedToDoProject.value)
-    } else {
-        await clearToDoListProject()
-    }
-    toDoOpen.value = false
-    await refreshCurrent()
-}
 
 const form = reactive({ name: '', color_scheme: 'amber' })
 
@@ -54,22 +34,16 @@ const reorder = async (items: { id: string; order: number | null }[]) => {
 }
 
 // ── Unscheduled objectives ────────────────────────────────────────────
-// Incomplete objectives with no due date, in active projects, leaving out the
-// to-do list project and each category's general project (whose items are
-// meant to sit undated). Scheduling one moves it onto the Agenda.
-const excludedProjectIds = computed(() => new Set([
-    props.toDoListProjectId,
-    ...props.categories.map((c) => c.general_project_id),
-].filter((id): id is string => !!id)))
+// Incomplete objectives with no due date, in active projects. To-do objectives
+// have no project, so they never appear here. Scheduling one moves it onto the
+// Agenda.
 
 const activeProjects = computed(() => props.projects.filter((p) => p.status === 'active'))
 
 const unscheduledFor = (project: Project): Objective[] =>
-    excludedProjectIds.value.has(project.id)
-        ? []
-        : (project.objectives ?? [])
-              .filter((o) => !o.completed_at && !o.due_date)
-              .sort((a, b) => (a.created_at ?? 0) - (b.created_at ?? 0))
+    (project.objectives ?? [])
+        .filter((o) => !o.completed_at && !o.due_date)
+        .sort((a, b) => (a.created_at ?? 0) - (b.created_at ?? 0))
 
 // Left column: categories in their order, each with its active projects and
 // their unscheduled counts.
@@ -125,14 +99,6 @@ const tab = ref<'unscheduled' | 'projects'>('unscheduled')
             >
                 <font-awesome-icon icon="plus" />
                 <span>New category</span>
-            </button>
-            <button
-                type="button"
-                class="px-2 py-1 rounded-sm border-2 bg-gray-300 border-gray-700 text-black flex items-center gap-2 cursor-pointer"
-                @click="toDoOpen = true"
-            >
-                <font-awesome-icon icon="clipboard-list" />
-                <span>To-do list project</span>
             </button>
         </div>
 
@@ -247,17 +213,6 @@ const tab = ref<'unscheduled' | 'projects'>('unscheduled')
                 </label>
                 <button type="submit" class="bg-sky-500 text-white rounded-md border-2 border-black cursor-pointer">Create</button>
             </form>
-        </FormModal>
-
-        <FormModal v-model:open="toDoOpen" title="To-do list project">
-            <select
-                class="bg-white border border-black rounded-md w-full"
-                v-model="selectedToDoProject"
-                @change="setToDoProject"
-            >
-                <option value="">None</option>
-                <option v-for="project in projects.filter(p => p.status == 'active')" :value="project.id" :key="project.id">{{ project.name }}</option>
-            </select>
         </FormModal>
     </div>
 </template>

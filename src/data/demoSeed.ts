@@ -7,8 +7,8 @@
 //
 // Dates are computed relative to "now" at seed time so the demo never goes stale
 // — there are always overdue, today, and upcoming items. Record timestamps
-// (completed_at, activity days) are always in the past, since you can't have
-// done something in the future.
+// (completed_at) are always in the past, since you can't have done something
+// in the future.
 
 import { exec, transaction } from '@/db'
 
@@ -49,14 +49,9 @@ export async function seedDemoData(): Promise<void> {
       )
       return id
     }
-    const generalProject = async (name: string, categoryId: string) => {
-      const pid = await project(name, categoryId, { order: 0 })
-      await exec('INSERT INTO general_projects (project_id, project_category_id) VALUES (?,?)', [pid, categoryId])
-      return pid
-    }
     const objective = async (
       name: string,
-      projectId: string,
+      projectId: string | null, // null = on the to-do list
       o: { order?: number; dueInDays?: number; completedDaysAgo?: number; description?: string } = {},
     ) => {
       const id = uid()
@@ -100,21 +95,14 @@ export async function seedDemoData(): Promise<void> {
         [uid(), name, o.occurrenceInDays != null ? dateOff(o.occurrenceInDays) : null, dateOff(o.reminderInDays), o.fixed ? 1 : 0, o.categoryId ?? null],
       )
     }
-    const activityType = async (name: string, theme: string, negative: boolean) => {
+    // Birthday parts are stored as text (they'll be encrypted later). The year is
+    // optional: often you know someone's birthday but not their age.
+    const person = async (firstname: string, lastname: string | null, dob?: { day: number; month: number; year?: number }) => {
       const id = uid()
-      await exec('INSERT INTO activity_types (id, name, is_negative, theme) VALUES (?,?,?,?)', [id, name, negative ? 1 : 0, theme])
-      return id
-    }
-    const activity = async (name: string, typeId: string) => {
-      const id = uid()
-      await exec('INSERT INTO activities (id, name, activity_type_id) VALUES (?,?,?)', [id, name, typeId])
-      return id
-    }
-    const activityDay = async (activityId: string, daysAgo: number) =>
-      exec('INSERT INTO activity_on_day (activity_id, "date") VALUES (?,?)', [activityId, dateOff(-Math.abs(daysAgo))])
-    const person = async (firstname: string, lastname: string | null, dobYearsAgo?: number) => {
-      const id = uid()
-      await exec('INSERT INTO people (id, firstname, lastname, dob) VALUES (?,?,?,?)', [id, firstname, lastname, dobYearsAgo != null ? dateOff(-dobYearsAgo * 365) : null])
+      await exec('INSERT INTO people (id, firstname, lastname, dob_day, dob_month, dob_year) VALUES (?,?,?,?,?,?)', [
+        id, firstname, lastname,
+        dob ? String(dob.day) : null, dob ? String(dob.month) : null, dob?.year != null ? String(dob.year) : null,
+      ])
       return id
     }
     const group = async (name: string) => {
@@ -126,8 +114,27 @@ export async function seedDemoData(): Promise<void> {
       exec('INSERT INTO person_in_group (person_id, people_group_id) VALUES (?,?)', [personId, groupId])
     const atEvent = (personId: string, eventId: string) =>
       exec('INSERT INTO person_at_event (person_id, event_id) VALUES (?,?)', [personId, eventId])
-    const projectOnDay = (projectId: string, days: number) =>
-      exec('INSERT INTO project_on_day (project_id, "date") VALUES (?,?)', [projectId, dateOff(days)])
+    // A journal entry, written `daysAgo` days ago, linked to any number of things.
+    const journal = async (
+      title: string | null,
+      body: string,
+      daysAgo: number,
+      links: { categories?: string[]; projects?: string[]; objectives?: string[]; tasks?: string[]; people?: string[]; events?: string[] } = {},
+    ) => {
+      const id = uid()
+      const at = secsAgo(daysAgo, 21)
+      await exec('INSERT INTO journal_entries (id, title, body, created_at, updated_at) VALUES (?,?,?,?,?)', [id, title, body, at, at])
+      const link = async (table: string, column: string, ids: string[] = []) => {
+        for (const other of ids) await exec(`INSERT INTO "${table}" ("${column}", journal_entry_id) VALUES (?,?)`, [other, id])
+      }
+      await link('project_category_has_journal_entry', 'project_category_id', links.categories)
+      await link('project_has_journal_entry', 'project_id', links.projects)
+      await link('objective_has_journal_entry', 'objective_id', links.objectives)
+      await link('task_has_journal_entry', 'task_id', links.tasks)
+      await link('person_has_journal_entry', 'person_id', links.people)
+      await link('event_has_journal_entry', 'event_id', links.events)
+      return id
+    }
 
     // ── Project areas (one per theme colour) ──────────────────────────────────
     const work = await category('Work', 'amber', 0)
@@ -135,13 +142,6 @@ export async function seedDemoData(): Promise<void> {
     const health = await category('Health', 'rose', 2)
     const learning = await category('Learning', 'purple', 3)
     const admin = await category('Admin', 'gray', 4)
-
-    // General ("catch-all") project per area.
-    await generalProject('General', work)
-    const personalGeneral = await generalProject('General', personal)
-    await generalProject('General', health)
-    await generalProject('General', learning)
-    await generalProject('General', admin)
 
     // ── Projects (active / upcoming / completed states) ───────────────────────
     const websiteRedesign = await project('Website Redesign', work, { order: 1, description: 'Marketing site refresh for the autumn launch.' })
@@ -183,9 +183,11 @@ export async function seedDemoData(): Promise<void> {
     await objective('Gather tax documents', taxes, { order: 1, dueInDays: -1 }) // overdue (yesterday)
     await objective('Submit self-assessment', taxes, { order: 2, dueInDays: 12 })
 
-    // To-do-list inbox lives on the Personal "General" project.
-    await objective('Call the dentist', personalGeneral, { order: 1 })
-    await objective('Renew car insurance', personalGeneral, { order: 2, dueInDays: 3 })
+    // To-do list: objectives with no project, waiting to be done or assigned.
+    await objective('Call the dentist', null, { order: 1 })
+    await objective('Renew car insurance', null, { order: 2, dueInDays: 3 })
+    await objective('Buy a birthday card for Carol', null, { order: 3 })
+    await objective('Return the library books', null, { order: 4, completedDaysAgo: 0 }) // done today
 
     // ── Tasks (done / not-done / with descriptions) ───────────────────────────
     await task('Wireframe the layout', objHomepage, { order: 1, doneDaysAgo: 2 })
@@ -193,7 +195,7 @@ export async function seedDemoData(): Promise<void> {
     await task('Choose typography', objHomepage, { order: 3 })
     await task('Export assets for dev', objHomepage, { order: 4, description: 'PNG + SVG, 1x and 2x.' })
 
-    await task('Map the route', objLongRun, { order: 1, doneDaysAgo: 1 })
+    const taskRoute = await task('Map the route', objLongRun, { order: 1, doneDaysAgo: 1 })
     await task('Prep hydration plan', objLongRun, { order: 2 })
 
     await task('Compare airlines', objFlights, { order: 1 })
@@ -202,7 +204,7 @@ export async function seedDemoData(): Promise<void> {
     // ── Events: past (timesheet/summary) + upcoming (planner) ─────────────────
     // Work events (project_id → coloured by area). Past two weeks for the summary
     // grid + PDF export.
-    await event('Design session', { projectId: websiteRedesign, startDays: -8, startHour: 9, durHours: 3, after: 'Nailed the layout direction.' })
+    const designSession = await event('Design session', { projectId: websiteRedesign, startDays: -8, startHour: 9, durHours: 3, after: 'Nailed the layout direction.' })
     const clientCall = await event('Client call', { projectId: websiteRedesign, startDays: -7, startHour: 14, durHours: 1 })
     const sprintPlanning = await event('Sprint planning', { projectId: q3Reporting, startDays: -6, startHour: 10, durHours: 2 })
     await event('Code review', { projectId: websiteRedesign, startDays: -3, startHour: 15, durHours: 1 })
@@ -225,29 +227,11 @@ export async function seedDemoData(): Promise<void> {
     await reminder('Follow up on job application', { reminderInDays: 6, fixed: false })
     await reminder('Warranty on laptop expires', { reminderInDays: 20, fixed: true, occurrenceInDays: 20 })
 
-    // ── Habits ────────────────────────────────────────────────────────────────
-    const tExercise = await activityType('Exercise', 'green', false)
-    const tMind = await activityType('Mindfulness', 'purple', false)
-    const tReading = await activityType('Reading', 'amber', false)
-    const tVice = await activityType('Junk food', 'rose', true) // negative habit
-
-    const aRun = await activity('Morning run', tExercise)
-    const aGym = await activity('Gym session', tExercise)
-    const aMeditate = await activity('Meditate 10 min', tMind)
-    const aRead = await activity('Read 20 pages', tReading)
-    const aTakeaway = await activity('Takeaway', tVice)
-
-    for (const d of [0, 1, 2, 4, 5, 7, 9]) await activityDay(aRun, d)
-    for (const d of [1, 3, 6]) await activityDay(aGym, d)
-    for (const d of [0, 1, 2, 3, 5]) await activityDay(aMeditate, d)
-    for (const d of [2, 6, 8]) await activityDay(aRead, d)
-    for (const d of [3, 6]) await activityDay(aTakeaway, d)
-
     // ── People & groups ───────────────────────────────────────────────────────
-    const alice = await person('Alice', 'Smith', 30)
-    const bob = await person('Bob', 'Jones', 42)
-    const carol = await person('Carol', 'Nguyen', 28)
-    const daniel = await person('Daniel', 'Jackson', 35)
+    const alice = await person('Alice', 'Smith', { day: 14, month: 3, year: 1995 })
+    const bob = await person('Bob', 'Jones', { day: 2, month: 11, year: 1983 })
+    const carol = await person('Carol', 'Nguyen', { day: 27, month: 6 }) // birthday known, year not
+    const daniel = await person('Daniel', 'Jackson') // no birthday
     const team = await group('Team')
     const family = await group('Family')
     await inGroup(alice, team)
@@ -260,14 +244,22 @@ export async function seedDemoData(): Promise<void> {
     await atEvent(carol, dinner)
     await atEvent(daniel, dinner)
 
-    // ── Planner day-scheduling (past / today / future) ────────────────────────
-    await projectOnDay(homeReno, -2)
-    await projectOnDay(websiteRedesign, 0)
-    await projectOnDay(marathon, 1)
-    await projectOnDay(learnRust, 3)
+    // ── Journal (untitled / titled; linked to one thing, several, or nothing) ─
+    await journal('Layout breakthrough', 'The two-column hero finally works on mobile. Alice suggested stacking the call to action under the image, which fixed the awkward gap.', 8, {
+      projects: [websiteRedesign], events: [designSession], people: [alice],
+    })
+    await journal(null, 'Client call went well. They want the launch moved forward a week, so the copy needs to be ready sooner.', 7, {
+      events: [clientCall], projects: [websiteRedesign], objectives: [objHomepage],
+    })
+    await journal('Long run planning', 'Mapped the 20-mile route along the canal. Water stops at miles 7 and 14.', 1, {
+      tasks: [taskRoute], objectives: [objLongRun], categories: [health],
+    })
+    await journal('Spring cleaning', 'Cleared out the spare room. It feels like the renovation can actually start now.', 3, {
+      projects: [homeReno], categories: [personal],
+    })
+    await journal(null, 'Quiet day. Read for an hour and went to bed early.', 0)
 
     // ── Singleton pointers ────────────────────────────────────────────────────
-    await exec('INSERT INTO to_do_list_project (to_do_list_project_id) VALUES (?)', [personalGeneral])
     await exec('INSERT INTO current_objective (objective_id) VALUES (?)', [objHomepage])
   })
 }
@@ -277,10 +269,11 @@ export async function seedDemoData(): Promise<void> {
 // track which rows were seeded. Children before parents to satisfy FKs.
 export async function purgeAllData(): Promise<void> {
   const tables = [
-    'person_at_event', 'person_in_group', 'activity_on_day', 'project_on_day',
-    'tasks', 'current_objective', 'to_do_list_project', 'general_projects',
-    'reminders', 'objectives', 'events', 'activities', 'projects',
-    'activity_types', 'people_groups', 'people', 'project_categories',
+    'project_category_has_journal_entry', 'project_has_journal_entry', 'objective_has_journal_entry',
+    'task_has_journal_entry', 'person_has_journal_entry', 'event_has_journal_entry',
+    'person_at_event', 'person_in_group', 'tasks', 'current_objective',
+    'reminders', 'objectives', 'events', 'projects', 'journal_entries',
+    'people_groups', 'people', 'project_categories',
   ]
   await transaction(async () => {
     for (const t of tables) await exec(`DELETE FROM "${t}"`)

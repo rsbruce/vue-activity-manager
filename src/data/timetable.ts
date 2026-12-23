@@ -2,7 +2,6 @@ import { query } from '@/db'
 import type {
     TimetableData,
     CalendarData,
-    HabitTable,
     TimetableEvent,
 } from '@/types/events'
 import { getActiveProjectsWithArea } from './projects'
@@ -24,7 +23,6 @@ export type TimetableWindow = {
     timetable: TimetableData
     calendar: CalendarData
     eventsArr: Record<string, TimetableEvent>
-    habitTable: HabitTable
 }
 
 type EventRow = {
@@ -38,7 +36,7 @@ type EventRow = {
 
 /**
  * All timetable data for a date window: events positioned on the hourly grid and
- * calendar (coloured by their project's category), plus the habit table.
+ * calendar (coloured by their project's category).
  * `startYmd`/`endYmd` are inclusive 'YYYY-MM-DD' bounds.
  */
 export async function getTimetableWindow(startYmd: string, endYmd: string): Promise<TimetableWindow> {
@@ -115,30 +113,7 @@ export async function getTimetableWindow(startYmd: string, endYmd: string): Prom
         eventsArr[a.event_id]?.attendee_ids.push(a.person_id)
     }
 
-    // Habit bars: counts per day split into positive / negative activity types.
-    const habitRows = await query<{ date: string; is_negative: number | null; count: number }>(
-        `SELECT activity_on_day.date as date,
-            activity_types.is_negative as is_negative,
-            COUNT(*) as count
-        FROM activity_on_day
-        INNER JOIN activities ON activities.id = activity_on_day.activity_id
-        INNER JOIN activity_types ON activity_types.id = activities.activity_type_id
-        WHERE activity_on_day.deleted_at IS NULL
-            AND activities.deleted_at IS NULL
-            AND activity_types.deleted_at IS NULL
-            AND activity_on_day.date BETWEEN ? AND ?
-        GROUP BY activity_on_day.date, activity_types.is_negative`,
-        [startYmd, endYmd]
-    )
-
-    const habitTable: HabitTable = {}
-    for (const row of habitRows) {
-        const bucket = row.is_negative ? 'negative' : 'positive'
-        const day = (habitTable[row.date] ??= {})
-        day[bucket] = (day[bucket] ?? 0) + row.count
-    }
-
-    return { timetable, calendar, eventsArr, habitTable }
+    return { timetable, calendar, eventsArr }
 }
 
 export type SummaryResult = {
