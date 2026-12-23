@@ -10,6 +10,9 @@ const props = defineProps<{
     title: string
     theme?: string | null
     editable?: boolean
+    // For optional titles: shown in place of a blank title, and the rename may
+    // clear it (emitting '').
+    emptyTitle?: string
 }>()
 const emit = defineEmits<{ rename: [name: string] }>()
 
@@ -28,7 +31,8 @@ function save() {
     if (!editing.value) return
     editing.value = false
     const name = draft.value.trim()
-    if (name && name !== props.title) emit('rename', name)
+    const canBeEmpty = props.emptyTitle !== undefined
+    if ((name || canBeEmpty) && name !== props.title) emit('rename', name)
 }
 
 function cancel() {
@@ -56,7 +60,8 @@ function cancel() {
             @blur="save"
         />
         <h1 v-else class="text-2xl">
-            {{ title }}
+            <span v-if="!title && emptyTitle" class="italic text-gray-700">{{ emptyTitle }}</span>
+            <template v-else>{{ title }}</template>
             <button v-if="editable" type="button" aria-label="Rename" class="text-base text-gray-700 cursor-pointer align-middle ml-1" @click="start">
                 <font-awesome-icon icon="pencil" />
             </button>

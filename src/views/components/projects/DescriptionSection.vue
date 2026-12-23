@@ -9,7 +9,10 @@ import ToastUiEditor from '../ToastUiEditor.vue'
 // editor while editing. Saving an empty description clears it. Leaving the page
 // with unsaved edits asks first (in-app navigation gets a modal; closing or
 // reloading the tab gets the browser's own prompt).
-const props = defineProps<{ description: string | null }>()
+// noun: what the text is called in the labels (default "description").
+// required: the text can't be saved empty (Save stays disabled).
+// full: show all of the text rather than a collapsed preview.
+const props = defineProps<{ description: string | null; noun?: string; required?: boolean; full?: boolean }>()
 const emit = defineEmits<{ save: [description: string | null] }>()
 
 const editing = ref(false)
@@ -22,7 +25,11 @@ function start() {
     editing.value = true
 }
 
+const noun = computed(() => props.noun ?? 'description')
+const canSave = computed(() => !props.required || !!draft.value.trim())
+
 function save() {
+    if (!canSave.value) return
     editing.value = false
     const md = draft.value.trim() ? draft.value : null
     if (md !== props.description) emit('save', md)
@@ -44,6 +51,8 @@ function confirmLeave(): true | Promise<boolean> {
 
 function answer(choice: 'stay' | 'discard' | 'save') {
     prompting.value = false
+    // An empty required text can't be saved; stay so it can be fixed.
+    if (choice === 'save' && !canSave.value) choice = 'stay'
     if (choice === 'save') save()
     if (choice === 'discard') discard()
     resolveLeave?.(choice !== 'stay')
@@ -82,11 +91,11 @@ onBeforeUnmount(() => {
     <div v-if="editing" class="space-y-2">
         <ToastUiEditor v-model="draft" />
         <div class="flex gap-2">
-            <button type="button" class="px-2 py-1 rounded-sm border-2 bg-sky-300 border-sky-700 text-black cursor-pointer" @click="save">Save</button>
+            <button type="button" class="px-2 py-1 rounded-sm border-2 bg-sky-300 border-sky-700 text-black cursor-pointer disabled:opacity-50 disabled:cursor-default" :disabled="!canSave" @click="save">Save</button>
             <button type="button" class="ml-auto px-2 py-1 rounded-sm border-2 bg-red-300 border-red-700 text-black cursor-pointer" @click="discard">Discard changes</button>
         </div>
     </div>
-    <DescriptionPanel v-else-if="description?.trim()" :description="description" editable @edit="start" />
+    <DescriptionPanel v-else-if="description?.trim()" :description="description" :noun="noun" :full="full" editable @edit="start" />
     <button
         v-else
         type="button"
@@ -94,7 +103,7 @@ onBeforeUnmount(() => {
         @click="start"
     >
         <font-awesome-icon icon="file-lines" />
-        <span>Add description</span>
+        <span>Add {{ noun }}</span>
     </button>
 
     <Teleport to="body">
@@ -105,7 +114,7 @@ onBeforeUnmount(() => {
         >
             <div role="dialog" aria-label="Unsaved changes" class="w-full max-w-md space-y-4 p-5 bg-white text-black rounded-md shadow-md">
                 <h3 class="text-lg font-semibold">Unsaved changes</h3>
-                <p class="text-sm text-gray-700">You have unsaved changes to the description. Save them before leaving?</p>
+                <p class="text-sm text-gray-700">You have unsaved changes to the {{ noun }}. Save them before leaving?</p>
                 <div class="flex flex-wrap gap-2 pt-1">
                     <button type="button" class="px-2 py-1 rounded-sm border-2 bg-sky-300 border-sky-700 cursor-pointer" @click="answer('save')">Save</button>
                     <button type="button" class="px-2 py-1 rounded-sm border-2 bg-gray-300 border-gray-700 cursor-pointer" @click="answer('stay')">Keep editing</button>

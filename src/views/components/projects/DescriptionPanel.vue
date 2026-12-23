@@ -6,7 +6,9 @@ import '@toast-ui/editor/dist/toastui-editor-viewer.css'
 // Read-only render via Toast UI's own Viewer (the lightweight viewer-only
 // bundle, not the full editor), so the rendered output matches the editor's
 // preview exactly — same parser, same built-in sanitizer.
-const props = defineProps<{ description: string | null; editable?: boolean }>()
+// noun: what the text is called in the labels (default "description").
+// full: always show all of it (no collapsed preview).
+const props = defineProps<{ description: string | null; editable?: boolean; noun?: string; full?: boolean }>()
 const emit = defineEmits<{ edit: [] }>()
 
 // Collapsed preview height: enough for a heading plus a couple of lines, so the
@@ -23,7 +25,7 @@ let observer: ResizeObserver | null = null
 // Compare the full content height to the collapsed limit (not the clipped
 // height), so the answer is the same whether currently expanded or not.
 function measure() {
-    overflows.value = !!content.value && content.value.scrollHeight > COLLAPSED_PX + 1
+    overflows.value = !props.full && !!content.value && content.value.scrollHeight > COLLAPSED_PX + 1
 }
 
 // No (or whitespace-only) description → the panel isn't rendered at all.
@@ -69,7 +71,7 @@ onBeforeUnmount(teardown)
         <button
             v-if="editable"
             type="button"
-            aria-label="Edit description"
+            :aria-label="`Edit ${noun ?? 'description'}`"
             class="absolute top-2 right-3 text-gray-700 cursor-pointer"
             @click="emit('edit')"
         >
@@ -83,11 +85,11 @@ onBeforeUnmount(teardown)
             type="button"
             class="absolute inset-x-0 bottom-0 h-16 flex items-end justify-center pb-2 cursor-pointer bg-gradient-to-t from-black/75 to-transparent text-white text-sm font-semibold"
             @click="expanded = true"
-        >Show full description</button>
+        >Show full {{ noun ?? 'description' }}</button>
 
         <div v-if="overflows && expanded" class="flex justify-center pb-2">
             <button type="button" class="text-sm text-gray-600 hover:underline cursor-pointer" @click="expanded = false">
-                Hide description
+                Hide {{ noun ?? 'description' }}
             </button>
         </div>
     </div>

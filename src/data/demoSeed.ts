@@ -122,7 +122,8 @@ export async function seedDemoData(): Promise<void> {
       links: { categories?: string[]; projects?: string[]; objectives?: string[]; tasks?: string[]; people?: string[]; events?: string[] } = {},
     ) => {
       const id = uid()
-      const at = secsAgo(daysAgo, 21)
+      // An hour before now, `daysAgo` days back, so even today's entry is in the past.
+      const at = Math.floor(Date.now() / 1000) - daysAgo * 86400 - 3600
       await exec('INSERT INTO journal_entries (id, title, body, created_at, updated_at) VALUES (?,?,?,?,?)', [id, title, body, at, at])
       const link = async (table: string, column: string, ids: string[] = []) => {
         for (const other of ids) await exec(`INSERT INTO "${table}" ("${column}", journal_entry_id) VALUES (?,?)`, [other, id])

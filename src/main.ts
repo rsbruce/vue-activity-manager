@@ -23,14 +23,14 @@ import { library } from '@fortawesome/fontawesome-svg-core'
 import {
     faArrowLeft, faArrowRight, faArrowUp, faArrowDown,
     faUpDown, faArrowsUpToLine, faArrowsDownToLine, faFileLines, faXmark, faBars, faClock, faChevronRight, faUserGroup, faPencil, faCalendarDays, faArrowRightArrowLeft, faMagnifyingGlass,
-    faHouse, faListCheck, faDiagramProject, faCalendarWeek, faCalendarCheck, faAddressBook, faRotate, faPlus, faClipboardList,
+    faHouse, faListCheck, faDiagramProject, faCalendarWeek, faCalendarCheck, faAddressBook, faRotate, faPlus, faClipboardList, faBook,
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 
 library.add(
     faArrowLeft, faArrowRight, faArrowUp, faArrowDown,
     faUpDown, faArrowsUpToLine, faArrowsDownToLine, faFileLines, faXmark, faBars, faClock, faChevronRight, faUserGroup, faPencil, faCalendarDays, faArrowRightArrowLeft, faMagnifyingGlass,
-    faHouse, faListCheck, faDiagramProject, faCalendarWeek, faCalendarCheck, faAddressBook, faRotate, faPlus, faClipboardList,
+    faHouse, faListCheck, faDiagramProject, faCalendarWeek, faCalendarCheck, faAddressBook, faRotate, faPlus, faClipboardList, faBook,
 )
 
 const app = createApp(App)

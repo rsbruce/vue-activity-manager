@@ -28,6 +28,7 @@ const NAV_LINKS = [
   { to: '/calendar', label: 'Calendar', icon: 'calendar-week', match: ['/calendar'] },
   { to: '/events', label: 'Events', icon: 'calendar-check', match: ['/events'] },
   { to: '/people', label: 'People', icon: 'address-book', match: ['/people'] },
+  { to: '/journal', label: 'Journal', icon: 'book', match: ['/journal'] },
   { to: '/sync-settings', label: 'Sync', icon: 'rotate', match: ['/sync-settings'] },
 ]
 

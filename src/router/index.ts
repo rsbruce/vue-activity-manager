@@ -20,6 +20,7 @@ import {
 } from '@/controllers/projects.ts'
 import { plannerController } from '@/controllers/planner.ts'
 import { remindersIndexController, reminderShowController } from '@/controllers/reminders.ts'
+import { journalIndexController, journalEntryController } from '@/controllers/journal.ts'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -170,6 +171,27 @@ const router = createRouter({
       component: () => import('../views/pages/EditEvent.vue'),
       beforeEnter: editEventController.beforeEnter,
       props: editEventController.props
+    },
+    {
+      path: '/journal',
+      name: 'Journal',
+      component: () => import('../views/pages/Journal.vue'),
+      beforeEnter: journalIndexController.beforeEnter,
+      props: journalIndexController.props
+    },
+    // A new entry opens with every input ready; an existing one opens in show
+    // mode, each part editable in place.
+    {
+      path: '/journal/new',
+      name: 'New Journal Entry',
+      component: () => import('../views/pages/JournalEntryNew.vue'),
+    },
+    {
+      path: '/journal/:id',
+      name: 'Journal Entry',
+      component: () => import('../views/pages/JournalEntryShow.vue'),
+      beforeEnter: journalEntryController.beforeEnter,
+      props: journalEntryController.props
     },
   ],
 })
