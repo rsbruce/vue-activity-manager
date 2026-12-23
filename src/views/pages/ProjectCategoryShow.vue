@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { JournalEntry } from '@/data/journal'
+import EntityJournal from '../components/journal/EntityJournal.vue'
 import type { Objective, Project, ProjectCategory } from '@/types/projects'
 import { computed, reactive, ref } from 'vue'
 import { refreshCurrent } from '@/router/defineController'
@@ -7,7 +9,7 @@ import ReorderingModal from '../components/projects/ReorderingModal.vue'
 import ShowPageHeader from '../components/projects/ShowPageHeader.vue'
 import RowChevron from '../components/RowChevron.vue'
 
-const props = defineProps<{ category: ProjectCategory }>()
+const props = defineProps<{ category: ProjectCategory; journalEntries: JournalEntry[] }>()
 
 const projects = computed(() => props.category.projects ?? [])
 
@@ -158,6 +160,8 @@ const incompleteObjectiveCount = (project: Project) =>
                 </div>
             </div>
         </div>
+
+        <EntityJournal type="project_category" :entity-id="category.id" :entries="journalEntries" />
 
         <ReorderingModal v-model:open="activeReorderModalOpen" :items="activeProjects" :theme="category.color_scheme" @save="reorder" />
         <ReorderingModal v-model:open="upcomingReorderModalOpen" :items="upcomingProjects" :theme="category.color_scheme" @save="reorder" />

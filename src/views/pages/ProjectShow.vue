@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { JournalEntry } from '@/data/journal'
+import EntityJournal from '../components/journal/EntityJournal.vue'
 import type { Project, ProjectCategory } from '@/types/projects'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
@@ -13,7 +15,7 @@ import ShowPageHeader from '../components/projects/ShowPageHeader.vue'
 import MovePicker from '../components/projects/MovePicker.vue'
 import DeleteRestoreButton from '../components/DeleteRestoreButton.vue'
 
-const props = defineProps<{ project: Project; categories: ProjectCategory[] }>()
+const props = defineProps<{ project: Project; categories: ProjectCategory[]; journalEntries: JournalEntry[] }>()
 
 const router = useRouter()
 
@@ -97,5 +99,7 @@ const onReorder = async (items: { id: string; order: number | null }[]) => {
             />
             <DescriptionSection :description="project.description" @save="(description) => patch({ description })" />
         </div>
+
+        <EntityJournal type="project" :entity-id="project.id" :entries="journalEntries" />
     </div>
 </template>

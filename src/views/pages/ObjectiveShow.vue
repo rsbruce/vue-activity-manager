@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { JournalEntry } from '@/data/journal'
+import EntityJournal from '../components/journal/EntityJournal.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Objective, Project } from '@/types/projects'
@@ -15,7 +17,7 @@ import MovePicker from '../components/projects/MovePicker.vue'
 import DeleteRestoreButton from '../components/DeleteRestoreButton.vue'
 import { formatDueDate } from '@/utils/dueDate'
 
-const props = defineProps<{ objective: Objective; isCurrent: boolean; activeProjects: Project[] }>()
+const props = defineProps<{ objective: Objective; isCurrent: boolean; activeProjects: Project[]; journalEntries: JournalEntry[] }>()
 
 const crumbs = computed(() => {
     const project = props.objective.project
@@ -157,5 +159,7 @@ const onReorder = async (items: { id: string; order: number | null }[]) => {
             />
             <DescriptionSection :description="objective.description" @save="(description) => patch({ description })" />
         </div>
+
+        <EntityJournal type="objective" :entity-id="objective.id" :entries="journalEntries" />
     </div>
 </template>

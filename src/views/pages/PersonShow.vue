@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { JournalEntry } from '@/data/journal'
+import EntityJournal from '../components/journal/EntityJournal.vue'
 import { computed } from 'vue'
 import type { Person } from '@/types/people'
 import { birthdayFromColumns, formatBirthday } from '@/utils/birthday'
@@ -6,6 +8,10 @@ import { birthdayFromColumns, formatBirthday } from '@/utils/birthday'
 const props = defineProps({
     person: {
         type: Object as () => Person,
+        required: true,
+    },
+    journalEntries: {
+        type: Array as () => JournalEntry[],
         required: true,
     },
 })
@@ -51,5 +57,7 @@ const formatDate = (dateStr: string | null) => {
             </template>
             <p v-if="!person.groups?.length" class="text-gray-400">No groups.</p>
         </div>
+
+        <EntityJournal type="person" :entity-id="person.id" :entries="journalEntries" />
     </div>
 </template>

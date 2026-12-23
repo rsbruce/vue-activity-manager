@@ -1,9 +1,15 @@
 <script setup lang="ts">
+import type { JournalEntry } from '@/data/journal'
+import EntityJournal from '../components/journal/EntityJournal.vue'
 import type { Event } from '@/types/events';
 
 defineProps({
     event: {
         type: Object as () => Event,
+        required: true,
+    },
+    journalEntries: {
+        type: Array as () => JournalEntry[],
         required: true,
     },
 })
@@ -48,5 +54,7 @@ const formatDate = (dateStr: string | null) => {
             </template>
             <p v-if="!event.people?.length">No attendees.</p>
         </div>
+
+        <EntityJournal type="event" :entity-id="event.id" :entries="journalEntries" />
     </div>
 </template>

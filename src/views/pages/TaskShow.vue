@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { JournalEntry } from '@/data/journal'
+import EntityJournal from '../components/journal/EntityJournal.vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Task } from '@/types/projects'
@@ -11,7 +13,7 @@ import ShowPageHeader from '../components/projects/ShowPageHeader.vue'
 import MovePicker from '../components/projects/MovePicker.vue'
 import DeleteRestoreButton from '../components/DeleteRestoreButton.vue'
 
-const props = defineProps<{ task: Task }>()
+const props = defineProps<{ task: Task; journalEntries: JournalEntry[] }>()
 
 const crumbs = computed(() => {
     const objective = props.task.objective
@@ -103,5 +105,7 @@ const toggleComplete = async () => {
         </div>
 
         <DescriptionSection :description="task.description" @save="(description) => patch({ description })" />
+
+        <EntityJournal type="task" :entity-id="task.id" :entries="journalEntries" />
     </div>
 </template>

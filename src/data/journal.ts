@@ -90,6 +90,33 @@ export async function getJournalEntry(id: string): Promise<JournalEntry | undefi
     return { ...row, links: links.get(id) ?? [] }
 }
 
+/** Live entries linked to one entity (each with all its links), newest first. */
+export async function getJournalEntriesFor(type: JournalLinkType, entityId: string): Promise<JournalEntry[]> {
+    const l = linkConfig(type)
+    const rows = await query<EntryRow>(
+        `SELECT je.* FROM journal_entries je
+        INNER JOIN "${l.table}" j ON j.journal_entry_id = je.id
+        WHERE j."${l.column}" = ? AND j.deleted_at IS NULL AND je.deleted_at IS NULL
+        ORDER BY je.created_at DESC, je.rowid DESC`,
+        [entityId],
+    )
+    const links = await loadLinks(rows.map((r) => r.id))
+    return rows.map((r) => ({ ...r, links: links.get(r.id) ?? [] }))
+}
+
+/** One live entity as a link target, for pre-filling a new entry's links. */
+export async function getLinkTarget(type: JournalLinkType, entityId: string): Promise<LinkedEntity | undefined> {
+    const l = linkConfig(type)
+    const rows = await query<{ id: string; name: string }>(
+        `SELECT e.id, ${l.nameSql} AS name FROM "${l.entityTable}" e WHERE e.id = ? AND e.deleted_at IS NULL`,
+        [entityId],
+    )
+    return rows[0] ? { type, id: rows[0].id, name: rows[0].name } : undefined
+}
+
+export const isJournalLinkType = (v: unknown): v is JournalLinkType =>
+    typeof v === 'string' && JOURNAL_LINKS.some((l) => l.type === v)
+
 const SEARCH_LIMIT = 5
 
 /**

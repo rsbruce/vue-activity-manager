@@ -5,6 +5,7 @@ import { getAllProjectCategories, getProjectCategory } from '@/data/projectCateg
 import { getObjective, getObjectivesByDueDate, getObjectivesCompletedInWeek, getCurrentObjectiveId, startOfWeek, type DueDateObjective, type CategorisedObjective } from '@/data/objectives'
 import { getProject, getActiveProjectsWithArea, getProjectsForPlanner } from '@/data/projects'
 import { getTask } from '@/data/tasks'
+import { getJournalEntriesFor, type JournalEntry } from '@/data/journal'
 import type { Event } from '@/types/events'
 import { getEventsFromToday } from '@/data/events'
 
@@ -58,10 +59,12 @@ export const agendaController = defineController<AgendaData>(
     },
 )
 
-export const categoryShowController = defineController<{ category: ProjectCategory | undefined }>(
-    async (route: RouteLocationNormalized): Promise<{ category: ProjectCategory | undefined }> => {
-        const category = await getProjectCategory(route.params.id as string)
-        return { category }
+// Each show page also carries the journal entries linked to it.
+export const categoryShowController = defineController<{ category: ProjectCategory | undefined; journalEntries: JournalEntry[] }>(
+    async (route: RouteLocationNormalized) => {
+        const id = route.params.id as string
+        const [category, journalEntries] = await Promise.all([getProjectCategory(id), getJournalEntriesFor('project_category', id)])
+        return { category, journalEntries }
     },
 )
 
@@ -74,30 +77,38 @@ export const categoryEditController = defineController<{ category: ProjectCatego
 
 // ── Projects ──────────────────────────────────────────────────────────
 // Categories are for moving the project in place.
-export const projectShowController = defineController<{ project: Project | undefined; categories: ProjectCategory[] }>(
+export const projectShowController = defineController<{ project: Project | undefined; categories: ProjectCategory[]; journalEntries: JournalEntry[] }>(
     async (route: RouteLocationNormalized) => {
-        const [project, categories] = await Promise.all([
-            getProject(route.params.id as string),
+        const id = route.params.id as string
+        const [project, categories, journalEntries] = await Promise.all([
+            getProject(id),
             getAllProjectCategories(),
+            getJournalEntriesFor('project', id),
         ])
-        return { project, categories }
+        return { project, categories, journalEntries }
     },
 )
 
 // ── Objectives ────────────────────────────────────────────────────────
 // Active projects are where a to-do objective (no project) can be assigned.
-export const objectiveShowController = defineController<{ objective: Objective | undefined; isCurrent: boolean; activeProjects: Project[] }>(
+export const objectiveShowController = defineController<{ objective: Objective | undefined; isCurrent: boolean; activeProjects: Project[]; journalEntries: JournalEntry[] }>(
     async (route: RouteLocationNormalized) => {
         const id = route.params.id as string
-        const [objective, currentId, activeProjects] = await Promise.all([getObjective(id), getCurrentObjectiveId(), getActiveProjectsWithArea()])
-        return { objective, isCurrent: currentId === id, activeProjects }
+        const [objective, currentId, activeProjects, journalEntries] = await Promise.all([
+            getObjective(id),
+            getCurrentObjectiveId(),
+            getActiveProjectsWithArea(),
+            getJournalEntriesFor('objective', id),
+        ])
+        return { objective, isCurrent: currentId === id, activeProjects, journalEntries }
     },
 )
 
 // ── Tasks ─────────────────────────────────────────────────────────────
-const loadTask = async (route: RouteLocationNormalized): Promise<{ task: Task | undefined }> => {
-    const task = await getTask(route.params.id as string)
-    return { task }
+const loadTask = async (route: RouteLocationNormalized): Promise<{ task: Task | undefined; journalEntries: JournalEntry[] }> => {
+    const id = route.params.id as string
+    const [task, journalEntries] = await Promise.all([getTask(id), getJournalEntriesFor('task', id)])
+    return { task, journalEntries }
 }
 
-export const taskShowController = defineController<{ task: Task | undefined }>(loadTask)
+export const taskShowController = defineController<{ task: Task | undefined; journalEntries: JournalEntry[] }>(loadTask)
