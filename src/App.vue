@@ -8,7 +8,7 @@ import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import { useSyncEngine, databaseName } from '@/composables/useSyncEngine'
 import { useEncryption } from '@/composables/useEncryption'
 import { refreshCurrent } from '@/router/defineController'
-import { getUserConfig, type UserMode } from '@/data/userConfig'
+import { getUserConfig, isSetUpPending, type UserMode } from '@/data/userConfig'
 import { getRefreshToken } from '@/data/authClient'
 import { initNotifications, configureRunner } from '@/data/notifications'
 import { setWriteHook } from '@/db'
@@ -17,6 +17,7 @@ import { seedDemoData, purgeAllData } from '@/data/demoSeed'
 import SyncIndicator from '@/views/components/SyncIndicator.vue'
 import MobileNav from '@/views/components/MobileNav.vue'
 import DemoModal from '@/views/components/DemoModal.vue'
+import EncryptionGate from '@/views/components/encryption/EncryptionGate.vue'
 
 const SERVER_URL = import.meta.env.VITE_SYNC_URL
 
@@ -121,20 +122,30 @@ const doSync = async () => {
 // runSync's single-flight guard prevents overlapping syncs and re-runs once if a
 // write lands while a sync is in flight, so nothing is left unsynced.
 let syncDebounce: ReturnType<typeof setTimeout> | null = null
-let syncing = false
+let syncInFlight: Promise<void> | null = null
 let syncDirty = false
 
-const runSync = async () => {
-  if (syncing) { syncDirty = true; return }
-  syncing = true
-  try {
-    do {
-      syncDirty = false
-      await doSync()
-    } while (syncDirty)
-  } finally {
-    syncing = false
-  }
+// Resolves when the sync loop has finished, including any re-run for a write
+// that landed mid-sync, so a caller can wait for its own change to be pushed.
+const runSync = (): Promise<void> => {
+  if (syncInFlight) { syncDirty = true; return syncInFlight }
+  syncInFlight = (async () => {
+    try {
+      do {
+        syncDirty = false
+        await doSync()
+      } while (syncDirty)
+    } finally {
+      syncInFlight = null
+    }
+  })()
+  return syncInFlight
+}
+
+// For the encryption gate: sync now and say whether it worked.
+const syncNow = async () => {
+  await runSync()
+  return syncStatus.value === 'success'
 }
 
 const scheduleSync = (delay = 750) => {
@@ -147,6 +158,14 @@ const scheduleSync = (delay = 750) => {
 // fresh (empty) DB waiting on their first sync. Local/fresh users and users
 // with existing data render as soon as the DB is open.
 const blocking = computed(() => !isReady.value || (isSyncUser.value && isDbEmpty.value && !firstSyncDone.value))
+
+// ── Encryption ──────────────────────────────────────────────────────────────
+// A sync user sees the gate instead of the app until this device is unlocked,
+// and, on the device that created the account, until set-up is finished.
+const setUpPending = ref(false)
+const showEncryptionGate = computed(
+  () => isSyncUser.value && (encryption.state.value !== 'unlocked' || setUpPending.value),
+)
 
 let timer: ReturnType<typeof setInterval> | null = null
 const onVisible = () => {
@@ -166,6 +185,7 @@ onMounted(async () => {
     await init(dbUserId)   // opens DB, applies schema, setDb(adapter)
     // Only sync users' data leaves the device, so only they have encryption.
     await encryption.init(isSyncUser.value ? databaseName(dbUserId) : null)
+    if (isSyncUser.value) setUpPending.value = await isSetUpPending(username.value!)
   } catch (e) {
     initError.value = errorMessage(e)
     return
@@ -248,6 +268,13 @@ onBeforeUnmount(() => {
     <div v-if="blocking" class="boot">
       <p>{{ bootMessage }}</p>
     </div>
+    <EncryptionGate
+      v-else-if="showEncryptionGate"
+      v-model:pending="setUpPending"
+      :username="username!"
+      :sync-now="syncNow"
+      :sync-error="syncError"
+    />
     <template v-else>
         <h1 class="hidden md:block text-2xl">{{ route.name }}</h1>
       <RouterView />

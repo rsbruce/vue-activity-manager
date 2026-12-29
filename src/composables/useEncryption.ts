@@ -18,11 +18,12 @@ import {
   unlockWithPassword,
   unlockWithRecoveryKey,
   changePassword as rewrapWithPassword,
+  replaceRecoveryKey,
   importDataKey,
   type Bytes,
 } from '@/crypto/e2ee'
 import { loadDeviceKey, saveDeviceKey, forgetDeviceKey } from '@/crypto/deviceKey'
-import { getKeyRecord, insertKeyRecord, updatePasswordWrap, type StoredKeyRecord } from '@/data/encryptionKeys'
+import { getKeyRecord, insertKeyRecord, updatePasswordWrap, updateRecoveryWrap, type StoredKeyRecord } from '@/data/encryptionKeys'
 
 export type EncryptionState = 'off' | 'not-set-up' | 'locked' | 'unlocked'
 
@@ -61,8 +62,8 @@ export function useEncryption() {
 
   /**
    * First-time set-up. Returns the recovery key, to show once; the caller
-   * must not store it. The caller should sync first, so a set-up made on
-   * another device is seen and a second one isn't made.
+   * must not store it. Only the device that created the account calls this
+   * (see isSetUpPending in userConfig), so two devices never set up separately.
    */
   async function setUp(password: string): Promise<string> {
     const acct = requireAccount()
@@ -108,6 +109,23 @@ export function useEncryption() {
     await refresh()
   }
 
+  /**
+   * Makes a new recovery key, e.g. when set-up was interrupted before the
+   * first one was saved. Needs the password, for the same reason as
+   * changePassword. Returns the key to show once; the old one stops working.
+   */
+  async function newRecoveryKey(password: string): Promise<string> {
+    const r = await currentRecord()
+    const dataKey = await unlockWithPassword(r, password)
+    try {
+      const { recoveryKey, recovery_wrapped_key } = await replaceRecoveryKey(dataKey)
+      await updateRecoveryWrap(r.id, recovery_wrapped_key)
+      return recoveryKey
+    } finally {
+      dataKey.fill(0)
+    }
+  }
+
   /** Locks this device, e.g. on sign-out. The data on the server is unaffected. */
   async function lock() {
     if (account) await forgetDeviceKey(account)
@@ -120,7 +138,7 @@ export function useEncryption() {
     return state.value === 'unlocked' ? key : null
   }
 
-  return { state: readonly(state), init, refresh, setUp, unlock, recover, changePassword, lock, dataKey }
+  return { state: readonly(state), init, refresh, setUp, unlock, recover, changePassword, newRecoveryKey, lock, dataKey }
 }
 
 /** Turns the raw data key into a stored, non-extractable CryptoKey, then wipes the bytes. */

@@ -150,6 +150,20 @@ export async function changePassword(dataKey: Bytes, newPassword: string, settin
   } satisfies Partial<KeyRecord>
 }
 
+/**
+ * A new recovery key for the same data key, e.g. when the first one was never
+ * written down. Returns the key to show once and the column to update in
+ * `encryption_keys`. The old recovery key stops working; no data is
+ * re-encrypted and the password keeps working.
+ */
+export async function replaceRecoveryKey(dataKey: Bytes) {
+  const bytes = randomBytes(32)
+  const recovery_wrapped_key = await seal(await importAesKey(bytes), dataKey, WRAP_AD_RECOVERY)
+  const recoveryKey = formatRecoveryKey(bytes)
+  bytes.fill(0)
+  return { recoveryKey, recovery_wrapped_key } satisfies { recoveryKey: string } & Partial<KeyRecord>
+}
+
 // ─── Values ─────────────────────────────────────────────────────────────────
 
 const VALUE_PREFIX = 'e1:'

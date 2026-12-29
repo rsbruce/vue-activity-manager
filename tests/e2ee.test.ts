@@ -16,6 +16,7 @@ import {
   importDataKey,
   isEncryptedValue,
   parseRecoveryKey,
+  replaceRecoveryKey,
   setUpEncryption,
   unlockWithPassword,
   unlockWithRecoveryKey,
@@ -104,6 +105,17 @@ test('changing the password keeps the data key and the recovery key', async () =
   await assert.rejects(unlockWithPassword(changed, PASSWORD), WrongSecretError)
   assert.deepEqual(await unlockWithPassword(changed, 'a new password'), dataKey)
   assert.deepEqual(await unlockWithRecoveryKey(changed, recoveryKey), dataKey)
+})
+
+test('a replacement recovery key works, the old one stops, and the password is untouched', async () => {
+  const { record, recoveryKey: oldKey, dataKey } = await setUpEncryption(PASSWORD, FAST)
+  const { recoveryKey: newKey, recovery_wrapped_key } = await replaceRecoveryKey(dataKey)
+  const replaced = { ...record, recovery_wrapped_key }
+
+  assert.notEqual(newKey, oldKey)
+  assert.deepEqual(await unlockWithRecoveryKey(replaced, newKey), dataKey)
+  await assert.rejects(unlockWithRecoveryKey(replaced, oldKey), WrongSecretError)
+  assert.deepEqual(await unlockWithPassword(replaced, PASSWORD), dataKey)
 })
 
 test('values round-trip, and the same text never encrypts the same way twice', async () => {

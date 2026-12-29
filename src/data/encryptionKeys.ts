@@ -33,6 +33,11 @@ export async function insertKeyRecord(r: KeyRecord): Promise<StoredKeyRecord> {
   return rows[0]
 }
 
+/** After making a new recovery key. The password-wrapped copy is untouched. */
+export async function updateRecoveryWrap(id: string, recoveryWrappedKey: string): Promise<void> {
+  await exec(`UPDATE encryption_keys SET recovery_wrapped_key = ? WHERE id = ?`, [recoveryWrappedKey, id])
+}
+
 /** After a password change: new salt, KDF settings and password-wrapped key. The recovery copy is untouched. */
 export async function updatePasswordWrap(
   id: string,
