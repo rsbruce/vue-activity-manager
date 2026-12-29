@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { getUserConfig, setSyncUser, setLocalOnly } from '@/data/userConfig'
 import { getRefreshToken, login, registerAndLogin, logout } from '@/data/authClient'
+import { useEncryption } from '@/composables/useEncryption'
 
 type Tab = 'login' | 'register'
 
@@ -55,6 +56,8 @@ const signOut = async () => {
   if (busy.value) return
   busy.value = true
   await logout()
+  // Signing out locks this device: signing back in will need the encryption password.
+  await useEncryption().lock()
   await setLocalOnly()
   window.location.reload()
 }

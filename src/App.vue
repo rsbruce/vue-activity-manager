@@ -5,7 +5,8 @@ import { App as CapacitorApp } from '@capacitor/app'
 import type { PluginListenerHandle } from '@capacitor/core'
 
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
-import { useSyncEngine } from '@/composables/useSyncEngine'
+import { useSyncEngine, databaseName } from '@/composables/useSyncEngine'
+import { useEncryption } from '@/composables/useEncryption'
 import { refreshCurrent } from '@/router/defineController'
 import { getUserConfig, type UserMode } from '@/data/userConfig'
 import { getRefreshToken } from '@/data/authClient'
@@ -40,6 +41,7 @@ const isActiveLink = (link: (typeof NAV_LINKS)[number]) =>
   link.to === '/' ? route.path === '/' : link.match.some((p) => route.path === p || route.path.startsWith(p + '/'))
 
 const { isReady, status, isDbEmpty, syncStatus, syncError, init, sync, errorMessage } = useSyncEngine()
+const encryption = useEncryption()
 const initError = ref('')
 const firstSyncDone = ref(false)
 
@@ -103,7 +105,11 @@ const doSync = async () => {
   try {
     const { pulled } = await sync(SERVER_URL, username.value!)
     firstSyncDone.value = true
-    if (pulled > 0) await refreshCurrent()
+    if (pulled > 0) {
+      // A pull may have brought the key record from another device.
+      await encryption.refresh()
+      await refreshCurrent()
+    }
   } catch {
     // Surfaced via the SyncIndicator; nothing to do here.
   }
@@ -158,6 +164,8 @@ onMounted(async () => {
   const dbUserId = isSyncUser.value ? username.value! : 'local'
   try {
     await init(dbUserId)   // opens DB, applies schema, setDb(adapter)
+    // Only sync users' data leaves the device, so only they have encryption.
+    await encryption.init(isSyncUser.value ? databaseName(dbUserId) : null)
   } catch (e) {
     initError.value = errorMessage(e)
     return

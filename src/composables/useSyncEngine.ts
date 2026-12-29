@@ -32,6 +32,13 @@ const EMPTY_PROBE_TABLES = [
   'people', 'people_groups', 'reminders', 'journal_entries',
 ]
 
+// Named after the schema id, so a 1.0 database never opens (or overwrites)
+// the 0.x one, which is called activity-manager-<userId>. Also names the
+// account's stored data key (useEncryption).
+export function databaseName(userId: string): string {
+  return `${SCHEMA_ID}-${userId}`
+}
+
 let adapter: CapacitorSQLiteAdapter | null = null
 let engine: SyncEngine | null = null
 let currentUserId: string | null = null
@@ -58,9 +65,7 @@ export function useSyncEngine() {
 
     status.value = 'Initializing SQLite...'
 
-    // Named after the schema id, so a 1.0 database never opens (or overwrites)
-    // the 0.x one, which is called activity-manager-<userId>.
-    adapter = await CapacitorSQLiteAdapter.open(`${SCHEMA_ID}-${userId}`)
+    adapter = await CapacitorSQLiteAdapter.open(databaseName(userId))
     await adapter.exec(SCHEMA_SQL)
 
     setDb(adapter)
