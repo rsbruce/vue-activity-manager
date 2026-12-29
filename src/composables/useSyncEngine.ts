@@ -1,10 +1,12 @@
 import { ref } from 'vue'
-import { SyncEngine, type SyncResult } from 'single-player-sync'
+import { SyncEngine, type SyncResult, type SyncOptions } from 'single-player-sync'
 import { CapacitorSQLiteAdapter } from '@/db/CapacitorSQLiteAdapter'
 import { rewritePositionalInserts } from '../db/rewriteInserts'
 import { setDb } from '@/db'
 import { getAccessToken, refreshAccess } from '@/data/authClient'
 import { v1 } from 'activity-manager-schemas'
+import { makeRowTransforms } from '@/crypto/syncTransforms'
+import { useEncryption } from '@/composables/useEncryption'
 
 // The schema comes from the activity-manager-schemas package, shared with the
 // sync server, so there is one copy of it.
@@ -70,7 +72,9 @@ export function useSyncEngine() {
 
     setDb(adapter)
 
-    engine = new SyncEngine(adapter, SCHEMA_ID)
+    // The listed columns are encrypted on the way out and decrypted on the way in.
+    const encryption = useEncryption()
+    engine = new SyncEngine(adapter, SCHEMA_ID, makeRowTransforms(() => encryption.dataKey(), v1.encryptedColumns))
     await engine.init()
 
     const probe = EMPTY_PROBE_TABLES
@@ -117,13 +121,13 @@ export function useSyncEngine() {
     return adapter.exec(rewritePositionalInserts(sql))
   }
 
-  async function sync(serverUrl: string, userId: string): Promise<SyncResult> {
+  async function sync(serverUrl: string, userId: string, options?: SyncOptions): Promise<SyncResult> {
     if (!engine) throw new Error('Not initialized')
     if (syncStatus.value === 'syncing') return { pushed: 0, pulled: 0 }
     syncStatus.value = 'syncing'
     syncError.value = ''
     try {
-      const result = await runSync(serverUrl, userId)
+      const result = await runSync(serverUrl, userId, options)
       if (result.pulled > 0) isDbEmpty.value = false
       syncStatus.value = 'success'
       return result
@@ -137,7 +141,7 @@ export function useSyncEngine() {
   // Runs a sync with the current access token; on a 401 it refreshes once and
   // retries. A missing/dead session surfaces as an error (the SyncIndicator
   // shows it; the user re-logs in via /sync-settings).
-  async function runSync(serverUrl: string, userId: string, retried = false): Promise<SyncResult> {
+  async function runSync(serverUrl: string, userId: string, options?: SyncOptions, retried = false): Promise<SyncResult> {
     let token = await getAccessToken()
     if (!token) {
       token = await refreshAccess()
@@ -145,13 +149,13 @@ export function useSyncEngine() {
     }
     try {
       await ensureRegistered(serverUrl, userId, token)
-      return await engine!.sync(serverUrl, userId, token)
+      return await engine!.sync(serverUrl, userId, token, options)
     } catch (e) {
       const status = (e as { status?: number }).status
       if (!retried && status === 401) {
         const fresh = await refreshAccess()
         if (!fresh) throw new Error('Session expired — sign in again')
-        return runSync(serverUrl, userId, true)
+        return runSync(serverUrl, userId, options, true)
       }
       throw e
     }

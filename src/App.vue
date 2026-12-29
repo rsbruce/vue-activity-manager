@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import { App as CapacitorApp } from '@capacitor/app'
 import type { PluginListenerHandle } from '@capacitor/core'
 
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { useSyncEngine, databaseName } from '@/composables/useSyncEngine'
 import { useEncryption } from '@/composables/useEncryption'
 import { refreshCurrent } from '@/router/defineController'
@@ -44,7 +44,11 @@ const isActiveLink = (link: (typeof NAV_LINKS)[number]) =>
 const { isReady, status, isDbEmpty, syncStatus, syncError, init, sync, errorMessage } = useSyncEngine()
 const encryption = useEncryption()
 const initError = ref('')
+// Any sync, even a locked device's key-table-only one: enough to know whether
+// to show the encryption gate.
 const firstSyncDone = ref(false)
+// A sync of everything, which needs this device unlocked.
+const firstFullSyncDone = ref(false)
 
 // ── Demo data ────────────────────────────────────────────────────────────────
 const { isDemo, setDemo, clearDemo } = useDemoMode()
@@ -101,11 +105,16 @@ const bootMessage = computed(() => {
 
 // Sync in the background; when the pull applied rows, re-run the current
 // route's controller so the visible page reflects them. Only sync users sync.
+// A device that isn't unlocked can't encrypt or decrypt, so it syncs only the
+// key table: enough to pull the key record it needs to unlock, or to see that
+// set-up hasn't happened yet.
 const doSync = async () => {
   if (!isSyncUser.value) return
+  const unlocked = encryption.state.value === 'unlocked'
   try {
-    const { pulled } = await sync(SERVER_URL, username.value!)
+    const { pulled } = await sync(SERVER_URL, username.value!, unlocked ? undefined : { tables: ['encryption_keys'] })
     firstSyncDone.value = true
+    if (unlocked) firstFullSyncDone.value = true
     if (pulled > 0) {
       // A pull may have brought the key record from another device.
       await encryption.refresh()
@@ -157,7 +166,11 @@ const scheduleSync = (delay = 750) => {
 // The boot screen blocks only while there is nothing to show: a sync user on a
 // fresh (empty) DB waiting on their first sync. Local/fresh users and users
 // with existing data render as soon as the DB is open.
-const blocking = computed(() => !isReady.value || (isSyncUser.value && isDbEmpty.value && !firstSyncDone.value))
+// The boot screen shows before the encryption gate, until the first sync of
+// any kind; and after it, while an unlocked device with an empty database
+// waits for its first full sync to fill it.
+const booting = computed(() => !isReady.value || (isSyncUser.value && isDbEmpty.value && !firstSyncDone.value))
+const awaitingData = computed(() => isSyncUser.value && isDbEmpty.value && !firstFullSyncDone.value)
 
 // ── Encryption ──────────────────────────────────────────────────────────────
 // A sync user sees the gate instead of the app until this device is unlocked,
@@ -166,6 +179,10 @@ const setUpPending = ref(false)
 const showEncryptionGate = computed(
   () => isSyncUser.value && (encryption.state.value !== 'unlocked' || setUpPending.value),
 )
+// Once unlocked, sync everything straight away rather than waiting for the timer.
+watch(() => encryption.state.value, (state) => {
+  if (state === 'unlocked') runSync()
+})
 
 let timer: ReturnType<typeof setInterval> | null = null
 const onVisible = () => {
@@ -265,7 +282,7 @@ onBeforeUnmount(() => {
     </nav>
   </header>
   <div class="container max-w-5xl mx-auto pt-2 md:pt-4 mb-10 px-1">
-    <div v-if="blocking" class="boot">
+    <div v-if="booting" class="boot">
       <p>{{ bootMessage }}</p>
     </div>
     <EncryptionGate
@@ -275,6 +292,9 @@ onBeforeUnmount(() => {
       :sync-now="syncNow"
       :sync-error="syncError"
     />
+    <div v-else-if="awaitingData" class="boot">
+      <p>{{ syncStatus === 'failed' ? `First sync failed: ${syncError}` : 'Syncing for the first time...' }}</p>
+    </div>
     <template v-else>
         <h1 class="hidden md:block text-2xl">{{ route.name }}</h1>
       <RouterView />
