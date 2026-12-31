@@ -5,6 +5,8 @@ import { getRefreshToken, login, registerAndLogin } from '@/data/authClient'
 import { signOutAndReload } from '@/data/signOut'
 import { useEncryption } from '@/composables/useEncryption'
 import { WrongSecretError } from '@/crypto/e2ee'
+import { useSyncEngine } from '@/composables/useSyncEngine'
+import { copyLocalDataTo } from '@/data/carryOver'
 import NewPasswordFields from '@/views/components/encryption/NewPasswordFields.vue'
 import RecoveryKeyPanel from '@/views/components/encryption/RecoveryKeyPanel.vue'
 
@@ -21,6 +23,7 @@ const error = ref('')
 onMounted(async () => {
   const cfg = await getUserConfig()
   username.value = cfg.username ?? ''
+  signedOutDb.value = cfg.mode !== 'sync'
   loggedIn.value = !!(await getRefreshToken())
 })
 
@@ -35,18 +38,54 @@ const doLogin = async () => {
   await run(() => login(name, password.value), name, false)
 }
 
+// Registering with signed-out data on this device asks whether to copy it into
+// the new account first.
+const { isDbEmpty } = useSyncEngine()
+const askCarryOver = ref(false)
+// The open database is the signed-out one. (A sync user whose session ran out
+// also sees Register, but their open database is the old account's.)
+const signedOutDb = ref(false)
+// Set once the account exists, so a retry after a failed copy doesn't try to
+// register the same name again.
+const registeredAs = ref<string | null>(null)
+
 const doRegister = async () => {
   const name = username.value.trim()
   if (!name || !password.value || !signupSecret.value || busy.value) return
-  await run(() => registerAndLogin(name, password.value, signupSecret.value), name, true)
+  if (signedOutDb.value && !isDbEmpty.value) askCarryOver.value = true
+  else await register(name, false)
+}
+
+const chooseCarryOver = async (carry: boolean) => {
+  askCarryOver.value = false
+  await register(username.value.trim(), carry)
+}
+
+const register = async (name: string, carry: boolean) => {
+  await run(async () => {
+    if (registeredAs.value !== name) {
+      await registerAndLogin(name, password.value, signupSecret.value)
+      registeredAs.value = name
+    }
+    if (carry) {
+      busyLabel.value = 'Copying your data…'
+      try {
+        await copyLocalDataTo(name)
+      } catch (e) {
+        throw new Error(`Your account was made, but your data couldn't be copied into it: ${e instanceof Error ? e.message : String(e)}\nPress Register to try again.`)
+      }
+    }
+  }, name, true)
 }
 
 // Shared submit wrapper: on success, mark the user as a sync user and reload so
 // boot re-runs against the sync database with authed sync. A new account also
 // marks this device as the one that sets up encryption, which the encryption
 // gate does straight after the reload.
+const busyLabel = ref('')
 const run = async (action: () => Promise<void>, name: string, isNewAccount: boolean) => {
   busy.value = true
+  busyLabel.value = ''
   error.value = ''
   try {
     await action()
@@ -222,9 +261,28 @@ const buildId = __APP_BUILD_ID__
         @click="doRegister"
         :disabled="!username.trim() || !password || !signupSecret || busy"
         class="bg-sky-500 text-white rounded-md border-2 border-black px-3 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-      >{{ busy ? 'Registering…' : 'Register' }}</button>
+      >{{ busy ? (busyLabel || 'Registering…') : 'Register' }}</button>
 
       <p v-if="error" class="text-red-400 text-sm whitespace-pre-wrap">{{ error }}</p>
+
+      <Teleport to="body">
+        <div
+          v-if="askCarryOver"
+          class="fixed inset-0 z-[70] bg-gray-700/80 flex items-center justify-center p-4"
+          @click.self="askCarryOver = false"
+        >
+          <div class="w-full max-w-md space-y-4 p-5 bg-white text-black rounded-md shadow-md" role="dialog" aria-labelledby="carry-over-title">
+            <h3 id="carry-over-title" class="text-lg font-semibold">Copy your data into your new account?</h3>
+            <p class="text-sm text-gray-700">This device has data you made without an account. Copied into your account, it syncs to your other devices, encrypted.</p>
+            <p class="text-sm text-gray-700">Either way, it also stays on this device, and you'll see it again if you sign out.</p>
+            <div class="flex flex-wrap justify-end gap-2 pt-1">
+              <button type="button" class="px-3 py-1 rounded-md border border-gray-400 cursor-pointer" @click="askCarryOver = false">Cancel</button>
+              <button type="button" class="px-3 py-1 rounded-md border border-gray-400 cursor-pointer" @click="chooseCarryOver(false)">Start empty</button>
+              <button type="button" class="px-3 py-1 rounded-md text-white bg-sky-500 cursor-pointer" @click="chooseCarryOver(true)">Copy my data</button>
+            </div>
+          </div>
+        </div>
+      </Teleport>
     </template>
     <p class="text-xs text-gray-400">Build {{ buildId }}</p>
   </div>

@@ -10,6 +10,8 @@ import type { SQLiteAdapter } from 'single-player-sync'
  * to IndexedDB when saveToStore() is called — hence the explicit persist()
  * calls after writes.
  */
+let sharedConnection: SQLiteConnection | null = null
+
 export class CapacitorSQLiteAdapter implements SQLiteAdapter {
   private inTransaction = false
 
@@ -20,7 +22,10 @@ export class CapacitorSQLiteAdapter implements SQLiteAdapter {
   ) {}
 
   static async open(dbName: string): Promise<CapacitorSQLiteAdapter> {
-    const sqlite = new SQLiteConnection(CapacitorSQLite)
+    // One SQLiteConnection for every database: its consistency check closes
+    // any open connection it doesn't know about, so a second instance would
+    // close the database the app already has open.
+    const sqlite = (sharedConnection ??= new SQLiteConnection(CapacitorSQLite))
 
     // Reuse a live connection when one exists (Vite HMR / live-reload re-runs
     // init without unloading the native side, where the connection persists).
