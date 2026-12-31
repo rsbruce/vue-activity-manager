@@ -18,6 +18,7 @@ import SyncIndicator from '@/views/components/SyncIndicator.vue'
 import MobileNav from '@/views/components/MobileNav.vue'
 import DemoModal from '@/views/components/DemoModal.vue'
 import EncryptionGate from '@/views/components/encryption/EncryptionGate.vue'
+import { hasV0Data, convertV0Database } from '@/migration/cutover'
 
 const SERVER_URL = import.meta.env.VITE_SYNC_URL
 
@@ -53,6 +54,8 @@ const firstFullSyncDone = ref(false)
 // ── Demo data ────────────────────────────────────────────────────────────────
 const { isDemo, setDemo, clearDemo } = useDemoMode()
 const seedDismissed = ref(false)
+// Until start-up has checked for 0.x data, so the demo offer doesn't flash up first.
+const checkingV0 = ref(true)
 const seeding = ref(false)
 const showPurge = ref(false)
 const purging = ref(false)
@@ -60,7 +63,7 @@ const purging = ref(false)
 // Offer to seed only for a local (non-sync) user on a genuinely empty DB, once —
 // dismissing ("Start empty") hides it for the session.
 const showSeedModal = computed(
-  () => isReady.value && isDbEmpty.value && !isSyncUser.value && !isDemo.value && !seedDismissed.value,
+  () => isReady.value && isDbEmpty.value && !isSyncUser.value && !isDemo.value && !seedDismissed.value && !checkingV0.value,
 )
 
 const onSeed = async () => {
@@ -109,7 +112,7 @@ const bootMessage = computed(() => {
 // key table: enough to pull the key record it needs to unlock, or to see that
 // set-up hasn't happened yet.
 const doSync = async () => {
-  if (!isSyncUser.value) return
+  if (!isSyncUser.value || syncPaused) return
   const unlocked = encryption.state.value === 'unlocked'
   try {
     const { pulled } = await sync(SERVER_URL, username.value!, unlocked ? undefined : { tables: ['encryption_keys'] })
@@ -133,6 +136,8 @@ const doSync = async () => {
 let syncDebounce: ReturnType<typeof setTimeout> | null = null
 let syncInFlight: Promise<void> | null = null
 let syncDirty = false
+// Set while the 0.x conversion holds a transaction open on the database.
+let syncPaused = false
 
 // Resolves when the sync loop has finished, including any re-run for a write
 // that landed mid-sync, so a caller can wait for its own change to be pushed.
@@ -157,6 +162,25 @@ const syncNow = async () => {
   return syncStatus.value === 'success'
 }
 
+// ── 0.x → 1.0 cutover ───────────────────────────────────────────────────────
+// Converts this device's 0.x database into the open 1.0 one. Sync waits, since
+// the conversion holds one transaction open on the database the whole time.
+const converting = ref(false)
+const convertV0 = async () => {
+  syncPaused = true
+  converting.value = true
+  try {
+    await syncInFlight
+    const report = await convertV0Database(isSyncUser.value ? username.value! : 'local', { syncFirst: isSyncUser.value })
+    console.info('Converted from 0.x', report)
+    isDbEmpty.value = false
+    await refreshCurrent()
+  } finally {
+    converting.value = false
+    syncPaused = false
+  }
+}
+
 const scheduleSync = (delay = 750) => {
   if (!isSyncUser.value) return
   if (syncDebounce) clearTimeout(syncDebounce)
@@ -169,12 +193,12 @@ const scheduleSync = (delay = 750) => {
 // The boot screen shows before the encryption gate, until the first sync of
 // any kind; and after it, while an unlocked device with an empty database
 // waits for its first full sync to fill it.
-const booting = computed(() => !isReady.value || (isSyncUser.value && isDbEmpty.value && !firstSyncDone.value))
+const booting = computed(() => !isReady.value || (!isSyncUser.value && converting.value) || (isSyncUser.value && isDbEmpty.value && !firstSyncDone.value))
 const awaitingData = computed(() => isSyncUser.value && isDbEmpty.value && !firstFullSyncDone.value)
 
 // ── Encryption ──────────────────────────────────────────────────────────────
 // A sync user sees the gate instead of the app until this device is unlocked,
-// and, on the device that created the account, until set-up is finished.
+// and, on the device that set encryption up, until set-up is finished.
 const setUpPending = ref(false)
 const showEncryptionGate = computed(
   () => isSyncUser.value && (encryption.state.value !== 'unlocked' || setUpPending.value),
@@ -203,9 +227,17 @@ onMounted(async () => {
     // Only sync users' data leaves the device, so only they have encryption.
     await encryption.init(isSyncUser.value ? databaseName(dbUserId) : null)
     if (isSyncUser.value) setUpPending.value = await isSetUpPending(username.value!)
+    // Signed out, with nothing in 1.0 yet but data from 0.x: bring it across.
+    // (Signed in, that happens with encryption set-up; see EncryptionGate.)
+    if (!isSyncUser.value && isDbEmpty.value && (await hasV0Data('local'))) {
+      status.value = 'Bringing your data across from the previous version…'
+      await convertV0()
+    }
   } catch (e) {
     initError.value = errorMessage(e)
     return
+  } finally {
+    checkingV0.value = false
   }
 
   if (isSyncUser.value) {
@@ -291,6 +323,9 @@ onBeforeUnmount(() => {
       :username="username!"
       :sync-now="syncNow"
       :sync-error="syncError"
+      :server-checked="firstSyncDone"
+      :db-empty="isDbEmpty"
+      :convert-v0="convertV0"
     />
     <div v-else-if="awaitingData" class="boot">
       <p>{{ syncStatus === 'failed' ? `First sync failed: ${syncError}` : 'Syncing for the first time...' }}</p>

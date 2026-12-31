@@ -21,6 +21,12 @@ export class CapacitorSQLiteAdapter implements SQLiteAdapter {
     private dbName: string,
   ) {}
 
+  /** Whether a database of this name exists on the device, without creating it. */
+  static async exists(dbName: string): Promise<boolean> {
+    const sqlite = (sharedConnection ??= new SQLiteConnection(CapacitorSQLite))
+    return (await sqlite.isDatabase(dbName)).result ?? false
+  }
+
   static async open(dbName: string): Promise<CapacitorSQLiteAdapter> {
     // One SQLiteConnection for every database: its consistency check closes
     // any open connection it doesn't know about, so a second instance would

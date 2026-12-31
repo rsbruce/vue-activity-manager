@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { getUserConfig, setSyncUser, setSetUpPending } from '@/data/userConfig'
+import { getUserConfig, setSyncUser } from '@/data/userConfig'
 import { getRefreshToken, login, registerAndLogin } from '@/data/authClient'
 import { signOutAndReload } from '@/data/signOut'
 import { useEncryption } from '@/composables/useEncryption'
@@ -35,7 +35,7 @@ const switchTab = (t: Tab) => {
 const doLogin = async () => {
   const name = username.value.trim()
   if (!name || !password.value || busy.value) return
-  await run(() => login(name, password.value), name, false)
+  await run(() => login(name, password.value), name)
 }
 
 // Registering with signed-out data on this device asks whether to copy it into
@@ -75,21 +75,19 @@ const register = async (name: string, carry: boolean) => {
         throw new Error(`Your account was made, but your data couldn't be copied into it: ${e instanceof Error ? e.message : String(e)}\nPress Register to try again.`)
       }
     }
-  }, name, true)
+  }, name)
 }
 
 // Shared submit wrapper: on success, mark the user as a sync user and reload so
-// boot re-runs against the sync database with authed sync. A new account also
-// marks this device as the one that sets up encryption, which the encryption
-// gate does straight after the reload.
+// boot re-runs against the sync database with authed sync. The encryption gate
+// then sets up or unlocks encryption, depending on what the server has.
 const busyLabel = ref('')
-const run = async (action: () => Promise<void>, name: string, isNewAccount: boolean) => {
+const run = async (action: () => Promise<void>, name: string) => {
   busy.value = true
   busyLabel.value = ''
   error.value = ''
   try {
     await action()
-    if (isNewAccount) await setSetUpPending(name)
     await setSyncUser(name)
     window.location.reload()
   } catch (e) {

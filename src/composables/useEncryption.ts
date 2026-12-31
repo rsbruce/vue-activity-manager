@@ -13,6 +13,8 @@
 // non-extractable CryptoKey.
 
 import { ref, readonly } from 'vue'
+import { Capacitor } from '@capacitor/core'
+import { handRunnerDataKey } from '@/data/notifications'
 import {
   setUpEncryption,
   unlockWithPassword,
@@ -58,12 +60,13 @@ export function useEncryption() {
       key = null
     }
     state.value = !record ? 'not-set-up' : key ? 'unlocked' : 'locked'
+    await updateRunnerKey()
   }
 
   /**
    * First-time set-up. Returns the recovery key, to show once; the caller
-   * must not store it. Only the device that created the account calls this
-   * (see isSetUpPending in userConfig), so two devices never set up separately.
+   * must not store it. The gate only offers this once a sync has confirmed the
+   * server has no key record either.
    */
   async function setUp(password: string): Promise<string> {
     const acct = requireAccount()
@@ -131,6 +134,7 @@ export function useEncryption() {
     if (account) await forgetDeviceKey(account)
     key = null
     if (state.value === 'unlocked') state.value = 'locked'
+    await updateRunnerKey()
   }
 
   /** The data key, for the sync hook. Null unless unlocked. */
@@ -141,13 +145,35 @@ export function useEncryption() {
   return { state: readonly(state), init, refresh, setUp, unlock, recover, changePassword, newRecoveryKey, lock, dataKey }
 }
 
-/** Turns the raw data key into a stored, non-extractable CryptoKey, then wipes the bytes. */
+/**
+ * Turns the raw data key into a stored CryptoKey, then wipes the bytes.
+ * Non-extractable on the web; extractable on Android, for the runner.
+ */
 async function keep(acct: string, recordId: string, raw: Bytes) {
   try {
-    const k = await importDataKey(raw)
+    const k = await importDataKey(raw, Capacitor.isNativePlatform())
     await saveDeviceKey(acct, { key: k, recordId })
     key = k
     state.value = 'unlocked'
+  } finally {
+    raw.fill(0)
+  }
+  await updateRunnerKey()
+}
+
+// Android's notification runner decrypts names itself, and can only read its
+// own key-value store, so it gets the raw key whenever this device is unlocked
+// (including on every start, which covers a new APK's runner) and loses it
+// whenever it isn't. A key unlocked before this (non-extractable) can't be
+// handed over; signing out and back in fixes that.
+async function updateRunnerKey() {
+  if (!Capacitor.isNativePlatform()) return
+  if (state.value !== 'unlocked' || !key?.extractable) return handRunnerDataKey(null)
+  const raw = new Uint8Array(await crypto.subtle.exportKey('raw', key))
+  try {
+    let s = ''
+    for (const b of raw) s += String.fromCharCode(b)
+    await handRunnerDataKey(btoa(s))
   } finally {
     raw.fill(0)
   }

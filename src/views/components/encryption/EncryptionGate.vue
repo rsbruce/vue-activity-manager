@@ -1,18 +1,22 @@
 <script setup lang="ts">
 // Shown instead of the app while a sync user's device isn't fully unlocked.
 //
-//   set-up          the device that created the account chooses the encryption password
+//   set-up          no key record here, and a sync has just confirmed the server has none:
+//                   this device chooses the encryption password. With 0.x data on the
+//                   device, it's brought across first.
+//   offline         no key record here, and the server couldn't be checked; set-up waits,
+//                   so only a device that can see the server ever sets up
 //   recovery-key    shows the recovery key; Continue needs "saved it" ticked AND the
-//                   key record confirmed on the server (sign-up isn't finished until then)
+//                   key record confirmed on the server (set-up isn't finished until then)
 //   replace-key     set-up was interrupted while the recovery key was on screen, so it
 //                   was lost; the password makes a new one
-//   waiting         another device created the account and hasn't uploaded the key yet
 //   unlock          the key record is here, this device has no key
 //   recover         forgotten password: recovery key + a new password
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useEncryption } from '@/composables/useEncryption'
 import { WrongSecretError, RecoveryKeyFormatError } from '@/crypto/e2ee'
 import { setSetUpPending, clearSetUpPending } from '@/data/userConfig'
+import { hasV0Database } from '@/migration/cutover'
 import { signOutAndReload } from '@/data/signOut'
 import NewPasswordFields from './NewPasswordFields.vue'
 import RecoveryKeyPanel from './RecoveryKeyPanel.vue'
@@ -22,11 +26,16 @@ const props = defineProps<{
   /** Runs a sync and resolves true if it succeeded. */
   syncNow: () => Promise<boolean>
   syncError: string
+  /** A sync has succeeded since start-up, so the key table matches the server's. */
+  serverChecked: boolean
+  /** Whether the open 1.0 database is empty. */
+  dbEmpty: boolean
+  /** Converts this account's 0.x database into the open 1.0 one. */
+  convertV0: () => Promise<void>
 }>()
 const pending = defineModel<boolean>('pending', { required: true })
 
 const encryption = useEncryption()
-const isDev = import.meta.env.DEV
 
 const primaryButton = 'bg-sky-500 text-white rounded-md border-2 border-black px-3 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
 const secondaryButton = 'bg-white text-black rounded-md border-2 border-black px-3 py-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
@@ -39,17 +48,25 @@ const wantsRecover = ref(false)
 const view = computed(() => {
   const s = encryption.state.value
   if (recoveryKey.value) return 'recovery-key'
-  if (s === 'not-set-up') return pending.value ? 'set-up' : 'waiting'
+  if (s === 'not-set-up') return props.serverChecked ? 'set-up' : 'offline'
   if (s === 'unlocked' && pending.value) return 'replace-key'
   if (s === 'locked') return wantsRecover.value ? 'recover' : 'unlock'
   return null
 })
+
+// The 0.x → 1.0 cutover: this account has a 0.x database on this device, and
+// nothing in 1.0 yet. The conversion syncs it first, then brings it across.
+const v0Data = ref(false)
+watch(() => [view.value, props.dbEmpty] as const, async ([v, empty]) => {
+  v0Data.value = v === 'set-up' && empty && (await hasV0Database(props.username))
+}, { immediate: true })
 
 // Form fields, shared by the views that need them.
 const newPassword = ref('')
 const password = ref('')
 const typedRecoveryKey = ref('')
 const busy = ref(false)
+const busyLabel = ref('')
 const error = ref('')
 
 const run = async (action: () => Promise<void>) => {
@@ -84,7 +101,18 @@ const uploadKeys = async () => {
   upload.value = (await props.syncNow()) ? 'saved' : 'failed'
 }
 
-const setUp = () => run(async () => showRecoveryKey(await encryption.setUp(newPassword.value)))
+// Marked pending first, so if the app closes while the recovery key is on
+// screen, the next start offers to replace it.
+const setUp = () => run(async () => {
+  if (v0Data.value) {
+    busyLabel.value = 'Bringing your data across…'
+    await props.convertV0()
+  }
+  busyLabel.value = 'Setting up…'
+  await setSetUpPending(props.username)
+  pending.value = true
+  showRecoveryKey(await encryption.setUp(newPassword.value))
+})
 const replaceKey = () => run(async () => showRecoveryKey(await encryption.newRecoveryKey(password.value)))
 const unlock = () => run(async () => {
   await encryption.unlock(password.value)
@@ -99,16 +127,10 @@ const finish = async () => {
   pending.value = false
   recoveryKey.value = ''
 }
-const checkAgain = () => run(async () => {
-  if (!(await props.syncNow())) throw new Error(`Couldn't reach the server: ${props.syncError}`)
+const tryAgain = () => run(async () => {
+  if (!(await props.syncNow())) throw new Error(`Still can't reach the server: ${props.syncError}`)
   await encryption.refresh()
 })
-// Development only: lets an account made before this rule (or the 0.x → 1.0
-// cutover device) set up encryption from a device that didn't register.
-const setUpHereInstead = async () => {
-  await setSetUpPending(props.username)
-  pending.value = true
-}
 const signOut = () => run(signOutAndReload)
 </script>
 
@@ -121,9 +143,10 @@ const signOut = () => run(signOutAndReload)
         <li>Use something different from your sign-in password.</li>
         <li>Nobody can reset it. If you forget it, only your recovery key gets you back in.</li>
       </ul>
+      <p v-if="v0Data" class="text-sm" data-testid="v0-notice">Your data from the previous version of the app comes across, and is encrypted before it syncs. The previous version's copy stays on this device.</p>
       <NewPasswordFields v-model="newPassword" />
       <button @click="setUp" :disabled="!newPassword || busy" :class="primaryButton">
-        {{ busy ? 'Setting up…' : 'Set up encryption' }}
+        {{ busy ? busyLabel : 'Set up encryption' }}
       </button>
     </template>
 
@@ -152,16 +175,14 @@ const signOut = () => run(signOutAndReload)
       </button>
     </template>
 
-    <template v-else-if="view === 'waiting'">
-      <h2 class="text-xl font-semibold">Waiting for encryption set-up</h2>
-      <p>Encryption is set up on the device where this account was created. Finish signing up there, and this device will carry on once it has synced.</p>
+    <template v-else-if="view === 'offline'">
+      <h2 class="text-xl font-semibold">Can't reach the server</h2>
+      <p>Encryption is set up while connected, so this device can check whether your account already has it.</p>
+      <p v-if="syncError" class="text-sm text-gray-400">{{ syncError }}</p>
       <div class="flex flex-wrap gap-2">
-        <button @click="checkAgain" :disabled="busy" :class="primaryButton">{{ busy ? 'Checking…' : 'Check again' }}</button>
+        <button @click="tryAgain" :disabled="busy" :class="primaryButton">{{ busy ? 'Checking…' : 'Try again' }}</button>
         <button @click="signOut" :disabled="busy" :class="secondaryButton">Sign out</button>
       </div>
-      <button v-if="isDev" @click="setUpHereInstead" class="text-sm underline cursor-pointer text-gray-400">
-        Set up on this device instead (development only)
-      </button>
     </template>
 
     <template v-else-if="view === 'unlock'">

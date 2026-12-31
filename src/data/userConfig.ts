@@ -34,11 +34,10 @@ export async function setLocalOnly(): Promise<void> {
   await Preferences.set({ key: MODE_KEY, value: 'local' })
 }
 
-// Encryption is set up as part of creating an account, on that device only.
-// Registering sets this flag (the account's database only opens after the
-// reload that follows), and the encryption gate clears it once the recovery
-// key is saved and the key record has reached the server. Other devices never
-// have it, so they wait for the key record instead of making their own.
+// Set while encryption set-up is unfinished on this device: the encryption gate
+// sets it just before making the keys, and clears it once the recovery key is
+// saved and the key record has reached the server. If the app closes in
+// between, the next start offers to make a new recovery key.
 const SETUP_PENDING_KEY = 'e2ee.setUpPending'
 
 export async function isSetUpPending(username: string): Promise<boolean> {

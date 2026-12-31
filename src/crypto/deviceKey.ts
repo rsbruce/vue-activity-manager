@@ -1,5 +1,9 @@
-// Where an unlocked device keeps its data key: IndexedDB, as a
-// non-extractable CryptoKey (doc: "Everything needed", data key row).
+// Where an unlocked device keeps its data key: IndexedDB, as a CryptoKey
+// (doc: "Everything needed", data key row). On the web it's non-extractable.
+// On Android it's extractable, because the app hands the raw key to the
+// notification runner on every start (see useEncryption); that's no weaker
+// than the runner's own copy, or the plaintext database, which sit in the same
+// app-private storage.
 //
 // IndexedDB can store a CryptoKey object as it is, and it comes back still
 // non-extractable: the browser keeps the key bytes, and scripts can only ask it
@@ -8,9 +12,8 @@
 // One entry per account, keyed by the same name as that account's database.
 // Each entry also records which `encryption_keys` row it was unlocked from, so
 // a key from a different set-up is never used by mistake.
-//
-// Android will also keep the raw key in CapacitorKV for the notification
-// runner; that's part of the APK work, not this file.
+
+import { Capacitor } from '@capacitor/core'
 
 const DB_NAME = 'activity-manager-keys'
 const STORE = 'device-keys'
@@ -31,7 +34,7 @@ export async function loadDeviceKey(account: string): Promise<DeviceKey | undefi
 }
 
 export async function saveDeviceKey(account: string, value: DeviceKey): Promise<void> {
-  if (value.key.extractable) throw new Error('Refusing to store an extractable data key')
+  if (value.key.extractable && !Capacitor.isNativePlatform()) throw new Error('Refusing to store an extractable data key')
   await write((store) => store.put(value, account))
 }
 

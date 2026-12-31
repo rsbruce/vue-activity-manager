@@ -10,7 +10,8 @@
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
     "test:crypto": "node --test \"tests/*.test.ts\"",
-    "build:android": "npm run build && cap sync android",
+    "build:runner": "vite build --config vite.runner.config.ts",
+    "build:android": "npm run build:runner && npm run build && cap sync android",
     "build:cloudflare": "npm run build && node scripts/make-update-bundle.mjs"
   },
   "dependencies": {
@@ -28,6 +29,7 @@
     "@fortawesome/fontawesome-svg-core": "^7.2.0",
     "@fortawesome/free-solid-svg-icons": "^7.2.0",
     "@fortawesome/vue-fontawesome": "^3.2.0",
+    "@noble/ciphers": "^2.5.0",
     "@tailwindcss/typography": "^0.5.19",
     "@tailwindcss/vite": "^4.3.0",
     "@toast-ui/editor": "^3.2.2",

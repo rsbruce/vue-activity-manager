@@ -27,6 +27,17 @@ export async function configureRunner(refreshToken: string | null): Promise<void
   }
 }
 
+// Hand the runner the raw data key (base64), so it can decrypt names; null
+// removes it (locked or signed out). Android only: see useEncryption.
+export async function handRunnerDataKey(base64: string | null): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return
+  try {
+    await BackgroundRunner.dispatchEvent({ label: RUNNER_LABEL, event: 'saveConfig', details: { dataKey: base64 ?? '' } })
+  } catch {
+    // Runner not available: notifications simply won't fire.
+  }
+}
+
 // Request notification permission (Android 13+ needs the runtime grant) and
 // create the channel the runner posts to. On Android 8+ a notification with no
 // existing channel is silently dropped — including runner-posted ones — so this

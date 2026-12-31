@@ -2,7 +2,7 @@
 // so they get both the DOM types and Node's.
 {
   "extends": "@vue/tsconfig/tsconfig.dom.json",
-  "include": ["tests/**/*", "src/crypto/**/*"],
+  "include": ["tests/**/*", "src/crypto/**/*", "src/migration/fromV0.ts", "src/runner/decrypt.ts"],
   "compilerOptions": {
     "types": ["node"],
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tests.tsbuildinfo"
